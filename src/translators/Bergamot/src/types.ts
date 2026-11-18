@@ -19,6 +19,7 @@ export type TranslationModel = {
 	from: string;
 	to: string;
 	files: Record<string, TranslationModelFileReference>;
+	config?: ModelConfig;
 };
 
 export type ModelConfig = Record<string, string | boolean>;

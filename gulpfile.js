@@ -24,7 +24,12 @@ function tsCompilerFactory(outPath, settings) {
 
 function copyNotTranspilableSourcesFactory(outPath) {
 	return function copyNotTranspilableSources() {
-		return gulp.src([`src/**/!(*.test).{js,d.ts}`]).pipe(gulp.dest(outPath));
+		return gulp
+			.src([
+				`src/**/!(*.test).{js,d.ts}`,
+				'!src/translators/Bergamot/build/**',
+			])
+			.pipe(gulp.dest(outPath));
 	};
 }
 
@@ -58,11 +63,61 @@ function makeCJSFromESM() {
 			.pipe(sourcemaps.init())
 			.pipe(
 				babel({
-					plugins: ['@babel/plugin-transform-modules-commonjs'],
+					plugins: [
+						'@babel/plugin-transform-modules-commonjs',
+						function transformImportMetaUrl({ types }) {
+							return {
+								visitor: {
+									MemberExpression(path) {
+										const object = path.node.object;
+										if (
+											object.type !== 'MetaProperty' ||
+											object.meta.name !== 'import' ||
+											object.property.name !== 'meta' ||
+											path.node.computed ||
+											path.node.property.type !== 'Identifier' ||
+											path.node.property.name !== 'url'
+										) {
+											return;
+										}
+										const requireUrl = types.callExpression(
+											types.identifier('require'),
+											[types.stringLiteral('node:url')],
+										);
+										const pathToFileUrl = types.memberExpression(
+											requireUrl,
+											types.identifier('pathToFileURL'),
+										);
+										const fileUrl = types.callExpression(pathToFileUrl, [
+											types.identifier('__filename'),
+										]);
+										path.replaceWith(
+											types.memberExpression(fileUrl, types.identifier('href')),
+										);
+										},
+								},
+							};
+						},
+					],
 				}),
 			)
 			.pipe(sourcemaps.write()),
 	).pipe(gulp.dest(out));
+}
+
+function copyBergamotAssets() {
+	const files = [
+		'src/translators/Bergamot/build/bergamot-translator-worker.js',
+		'src/translators/Bergamot/build/bergamot-translator-worker.wasm',
+	];
+	return mergeStream(
+		gulp
+			.src(files, { base: 'src/translators/Bergamot/build' })
+			.pipe(gulp.dest(`${buildDir}/esm/translators/Bergamot/build`)),
+		gulp
+			.src(files, { base: 'src/translators/Bergamot/build' })
+			.pipe(gulp.dest(`${buildDir}/translators/Bergamot/build`)),
+	);
 }
 
 function copyMetaFiles() {
@@ -75,6 +130,11 @@ function copyMetaFiles() {
 }
 
 // Compilations
-const fullBuild = gulp.series([copyMetaFiles, buildESM(), makeCJSFromESM]);
+const fullBuild = gulp.series([
+	copyMetaFiles,
+	buildESM(),
+	makeCJSFromESM,
+	copyBergamotAssets,
+]);
 
 module.exports.default = fullBuild;
