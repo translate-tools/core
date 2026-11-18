@@ -3,9 +3,13 @@ SHELL=/bin/bash
 # include docs https://www.gnu.org/software/make/manual/html_node/Include.html
 include .env
 
-build: exportWasm
+build: buildWorker buildWasm exportWasm
 
-exportWasm: buildWasm
+buildWorker:
+	npm install
+	npm run worker:build
+
+exportWasm:
 	mkdir -p build
 	cp bergamot-translator/build-wasm/bergamot-translator-worker.{js,wasm} build/
 

@@ -1,40 +1,33 @@
-# Bergamot translator
+Utils to build a bergamot as WASM module and a bindings to run WASM module in [Worker](https://developer.mozilla.org/en-US/docs/Web/API/Worker).
 
-This directory contains the Bergamot WASM build assets and a cross-runtime wrapper for the `anylang` translator interface. Translation runs locally after downloading the required model files from the Bergamot model registry.
-
-The generated `build/bergamot-translator-worker.js` and `build/bergamot-translator-worker.wasm` files are created by the build workflow. They are consumed as runtime assets and must be present before building the main package.
+The [bergamot project](https://github.com/browsermt/bergamot-translator) is a machine translation that support compiling to a WASM.
 
 # Build
 
-To build Bergamot run `make build`. This builds the WASM module and copies the generated JavaScript glue and `.wasm` file into `build/`.
+To build bergamot run `make build`, this command will build WASM code and compile worker modules.
 
 To build only WASM module run `make buildWasm` and then `make exportWasm` to copy files to a `build` directory.
 First build of WASM may take about 20 minutes.
 
-The root package build copies the two generated runtime assets into both package output layouts. Applications do not need to copy them manually or configure their paths.
+Directory `src` contains a code of worker that must be compiled with webpack from project root directory.
 
-## Usage
+# Usage
 
-```ts
-import { BergamotTranslator } from 'anylang/translators';
+To use code, you have to build WASM module and worker, then copy contents of directory `build` to your application build.
 
-const translator = new BergamotTranslator();
-const translated = await translator.translate('Hello world', 'en', 'ru');
-console.log(translated);
-```
-
-The same API works in Node.js and in a browser. Browser apps must serve the package's emitted asset files from the package-relative URLs; the package build includes them alongside the translator runtime. No worker is created in this first iteration, so translation runs on the calling thread.
-
-Dependencies can be supplied for custom integrations:
-
+Usage in browser
 ```js
-const translator = new BergamotTranslator({
-  dependencies: {
-    moduleLoader,
-    modelPlatform,
-    modelCache,
-  },
+const workerUrl = '/translators/bergamot/translator.worker.js';
+const backing = new TranslatorBackingWithCache({ workerUrl });
+const translator = new BatchTranslator(backing);
+
+translator.translate({
+	from: 'en',
+	to: 'ru',
+	text: 'Hello world',
+	html: false,
+	priority: 0,
+}).then((response) => {
+	console.log('Translated text: ', response.target.text);
 });
 ```
-
-Model files are cached in memory for the lifetime of the runtime. The first translation for a language direction downloads its model files.

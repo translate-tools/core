@@ -7,7 +7,6 @@ export * from './FakeTranslator';
 export * from './GoogleTranslator';
 export * from './DeepLTranslator';
 export * from './TartuNLPTranslator';
-export * from './Bergamot';
 
 // LLM translators
 export * from './LLMTranslators';
