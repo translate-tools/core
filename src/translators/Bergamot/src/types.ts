@@ -15,13 +15,13 @@ export type TranslationModelFileReference = {
 	expectedSha256Hash: string;
 };
 
+export type ModelConfig = Record<string, string | boolean>;
+
 export type TranslationModel = {
 	from: string;
 	to: string;
-	files: Record<string, TranslationModelFileReference>;
+	files: Record<string, TranslationModelFileReference | ModelConfig>;
 };
-
-export type ModelConfig = Record<string, string | boolean>;
 
 export type ModelBuffers = {
 	model: ArrayBuffer;

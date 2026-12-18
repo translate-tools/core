@@ -24,7 +24,9 @@ function tsCompilerFactory(outPath, settings) {
 
 function copyNotTranspilableSourcesFactory(outPath) {
 	return function copyNotTranspilableSources() {
-		return gulp.src([`src/**/!(*.test).{js,d.ts}`]).pipe(gulp.dest(outPath));
+		return gulp
+			.src([`src/**/!(*.test).{js,d.ts,wasm}`], { encoding: false })
+			.pipe(gulp.dest(outPath));
 	};
 }
 
@@ -50,8 +52,8 @@ function makeCJSFromESM() {
 	const out = buildDir;
 
 	return mergeStream(
-		// Copy type declarations
-		gulp.src([`${esm}/**/*.ts`]),
+		// Copy type declarations and binary assets
+		gulp.src([`${esm}/**/*.{ts,wasm}`], { encoding: false }),
 		// Convert to CJS
 		gulp
 			.src([`${esm}/**/*.js`])

@@ -8,3 +8,5 @@ node_modules
 *.html
 
 dist
+src/translators/Bergamot/build
+src/translators/Bergamot/bergamot-translator
