@@ -41,18 +41,46 @@ export type BergamotTranslateResult = {
 };
 
 /**
- * Unified async interface for a Bergamot translation engine.
+ * Unified async interface for a Bergamot WASM translation runtime.
  * Implemented directly in-process by `BergamotEngine` (Node.js & Browser),
  * and can also be implemented by a future Web Worker adapter.
  */
 export type IBergamotEngine = {
+	/**
+	 * Loads the Bergamot WASM runtime and initializes the underlying
+	 * `BlockingService`. Must be called before loading models or translating.
+	 */
 	initialize(options?: BergamotEngineOptions): Promise<void>;
+
+	/**
+	 * Returns `true` if the direct model for `direction` is currently loaded
+	 * in WASM memory, or `false` otherwise.
+	 */
 	hasTranslationModel(direction: LanguagesDirection): Promise<boolean>;
+
+	/**
+	 * Copies the model binary buffers into aligned WASM memory and registers
+	 * the direct translation model under `direction`.
+	 */
 	loadTranslationModel(
 		direction: LanguagesDirection,
 		buffers: ModelBuffers,
 	): Promise<void>;
+
+	/**
+	 * Releases WASM memory held by the direct model for `direction`.
+	 * Resolves silently if the model is not loaded.
+	 */
 	freeTranslationModel(direction: LanguagesDirection): Promise<void>;
+
+	/**
+	 * Translates a batch of texts using the already-loaded direct model(s)
+	 * specified in `request.models` (1 model for direct, 2 for pivoting).
+	 */
 	translate(request: BergamotTranslateRequest): Promise<BergamotTranslateResult[]>;
+
+	/**
+	 * Releases all loaded models and shuts down the underlying WASM service.
+	 */
 	dispose(): Promise<void>;
 };
