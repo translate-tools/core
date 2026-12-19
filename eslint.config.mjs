@@ -51,7 +51,10 @@ export default tseslint.config(
 		},
 		rules: {
 			'import/no-useless-path-segments': ['error', { noUselessIndex: true }],
-			'import/no-unresolved': ['error', { ignore: ['^vitest/config'] }],
+			'import/no-unresolved': [
+				'error',
+				{ ignore: ['^vitest/config', '^@vitest/browser-playwright'] },
+			],
 			'import/export': 'off',
 			'import/namespace': 'warn',
 			'import/no-duplicates': ['error', { 'prefer-inline': true }],

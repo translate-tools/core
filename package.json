@@ -44,6 +44,7 @@
 	},
 	"dependencies": {
 		"@xmldom/xmldom": "^0.9.8",
+		"comlink": "^4.4.2",
 		"isomorphic-fetch": "^3.0.0",
 		"lodash": "^4.17.21",
 		"query-string": "^9.2.2",
@@ -61,7 +62,10 @@
 		"@types/xmldom": "^0.1.34",
 		"@typescript-eslint/eslint-plugin": "^8.37.0",
 		"@typescript-eslint/parser": "^8.37.0",
+		"@vitest/browser": "^5.1.2",
+		"@vitest/browser-playwright": "^5.1.2",
 		"@xenova/transformers": "^2.0.1",
+		"dotenv": "^18.0.10",
 		"eslint": "^9.31.0",
 		"eslint-config-prettier": "^10.1.5",
 		"eslint-import-resolver-typescript": "^4.4.4",
@@ -77,9 +81,10 @@
 		"lint-staged": "^16.1.2",
 		"merge-stream": "^2.0.0",
 		"music-metadata": "^11.7.0",
+		"playwright": "^1.66.1",
 		"prettier": "^3.6.2",
 		"typescript": "^5.8.3",
 		"typescript-eslint": "^8.37.0",
-		"vitest": "^3.2.4"
+		"vitest": "^5.1.2"
 	}
 }

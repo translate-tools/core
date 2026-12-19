@@ -1,11 +1,10 @@
+import { LanguagesDirection, ModelBuffers } from '../types';
 import {
 	BergamotAlignedMemory,
 	BergamotBlockingService,
 	BergamotEmscriptenModule,
 	BergamotWasmTranslationModel,
-} from '../../build/bergamot-translator-worker';
-
-import { LanguagesDirection, ModelBuffers } from '../types';
+} from './emscriptenTypes';
 import {
 	BergamotEngineOptions,
 	BergamotTranslateRequest,

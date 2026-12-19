@@ -2,6 +2,10 @@ import { BaseTranslator, TranslatorOptions } from '../BaseTranslator';
 import { BergamotEngine } from './src/engine/BergamotEngine';
 import { BergamotEngineOptions, IBergamotEngine } from './src/engine/types';
 import {
+	WorkerBergamotEngine,
+	WorkerBergamotEngineOptions,
+} from './src/engine/worker/WorkerBergamotEngine';
+import {
 	BergamotModelRouter,
 	BergamotModelRouterOptions,
 } from './src/model/BergamotModelRouter';
@@ -12,6 +16,7 @@ import {
 	RegistryBergamotModelProviderOptions,
 } from './src/model/RegistryBergamotModelProvider';
 import { FileSystemModelStorage } from './src/model/storage/FileSystemModelStorage';
+import { MemoryModelStorage } from './src/model/storage/MemoryModelStorage';
 import { StorageBergamotModelProvider } from './src/model/StorageBergamotModelProvider';
 import {
 	IBergamotModelProvider,
@@ -22,7 +27,7 @@ import { LanguagesDirection, ModelBuffers, ModelConfig } from './src/types';
 
 export type BergamotTranslatorOptions = {
 	/**
-	 * WASM execution engine (e.g. in-process `BergamotEngine` or a Web Worker adapter).
+	 * WASM execution engine (e.g. in-process `BergamotEngine` or `WorkerBergamotEngine`).
 	 */
 	engine: IBergamotEngine;
 
@@ -56,6 +61,7 @@ export type {
 	ModelBuffers,
 	ModelConfig,
 	RegistryBergamotModelProviderOptions,
+	WorkerBergamotEngineOptions,
 };
 
 export {
@@ -64,8 +70,10 @@ export {
 	CachedBergamotModelProvider,
 	DEFAULT_BERGAMOT_REGISTRY_URL,
 	FileSystemModelStorage,
+	MemoryModelStorage,
 	RegistryBergamotModelProvider,
 	StorageBergamotModelProvider,
+	WorkerBergamotEngine,
 };
 
 /**

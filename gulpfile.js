@@ -14,7 +14,7 @@ function tsCompilerFactory(outPath, settings) {
 		const tsProject = ts.createProject('tsconfig.json', settings);
 
 		return gulp
-			.src(['src/**/!(*.test).{ts,tsx}'])
+			.src(['src/**/!(*.test).{ts,tsx}', '!src/**/__tests__/**'])
 			.pipe(sourcemaps.init())
 			.pipe(tsProject())
 			.pipe(sourcemaps.write())
@@ -25,7 +25,14 @@ function tsCompilerFactory(outPath, settings) {
 function copyNotTranspilableSourcesFactory(outPath) {
 	return function copyNotTranspilableSources() {
 		return gulp
-			.src([`src/**/!(*.test).{js,d.ts,wasm}`], { encoding: false })
+			.src(
+				[
+					'src/**/!(*.test).{js,d.ts,wasm}',
+					'!src/**/__tests__/**',
+					'!src/translators/Bergamot/bergamot-translator/**',
+				],
+				{ encoding: false },
+			)
 			.pipe(gulp.dest(outPath));
 	};
 }
@@ -54,7 +61,7 @@ function makeCJSFromESM() {
 	return mergeStream(
 		// Copy type declarations and binary assets
 		gulp.src([`${esm}/**/*.{ts,wasm}`], { encoding: false }),
-		// Convert to CJS
+		// Convert compiled ESM JS (including Emscripten ES6 glue) to CJS
 		gulp
 			.src([`${esm}/**/*.js`])
 			.pipe(sourcemaps.init())

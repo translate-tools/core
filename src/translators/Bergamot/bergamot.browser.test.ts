@@ -1,0 +1,88 @@
+import { basicFetcher } from '../../utils/fetcher/basicFetcher';
+
+import {
+	BergamotEngine,
+	BergamotModelRouter,
+	BergamotTranslator,
+	CachedBergamotModelProvider,
+	DEFAULT_BERGAMOT_REGISTRY_URL,
+	MemoryModelStorage,
+	RegistryBergamotModelProvider,
+	WorkerBergamotEngine,
+} from '.';
+import wasmUrl from './build/bergamot-translator-worker.wasm?url';
+
+const createBrowserModelProvider = () => {
+	const storage = new MemoryModelStorage();
+	const registryProvider = new RegistryBergamotModelProvider({
+		registryUrl: DEFAULT_BERGAMOT_REGISTRY_URL,
+		fetcher: basicFetcher,
+	});
+	return new CachedBergamotModelProvider(registryProvider, storage);
+};
+
+describe('BergamotTranslator (Browser)', () => {
+	const modelProvider = createBrowserModelProvider();
+	const router = new BergamotModelRouter({ pivotLanguage: 'en' });
+
+	test('Translates in browser main thread using BergamotEngine', async () => {
+		const engine = new BergamotEngine();
+		const translator = new BergamotTranslator({
+			engine,
+			modelProvider,
+			router,
+			engineOptions: { wasmUrl },
+		});
+
+		try {
+			const translation = await translator.translate('Hello world', 'en', 'ru');
+
+			expect(typeof translation).toBe('string');
+			expect(translation.toLowerCase()).toMatch(/привет|здравствуй|мир/);
+		} finally {
+			await translator.dispose();
+		}
+	}, 120_000);
+
+	test('Lazily spawns a real Web Worker via Comlink and translates off the main thread', async () => {
+		const createWorkerSpy = vi.fn(
+			() =>
+				new Worker(
+					new URL('./src/engine/worker/bergamot.worker.ts', import.meta.url),
+					{ type: 'module' },
+				),
+		);
+
+		const engine = new WorkerBergamotEngine({
+			createWorker: createWorkerSpy,
+		});
+		const translator = new BergamotTranslator({
+			engine,
+			modelProvider,
+			router,
+			engineOptions: { wasmUrl },
+		});
+
+		// Worker must NOT be spawned until an async translation call initializes the engine
+		expect(createWorkerSpy).not.toHaveBeenCalled();
+
+		try {
+			const single = await translator.translate('Hello world', 'en', 'ru');
+			expect(createWorkerSpy).toHaveBeenCalledTimes(1);
+			expect(single.toLowerCase()).toMatch(/привет|здравствуй|мир/);
+
+			const batch = await translator.translateBatch(
+				['Hello world', 'Good morning'],
+				'en',
+				'ru',
+			);
+			expect(batch).toHaveLength(2);
+			expect(batch[0]?.toLowerCase()).toMatch(/привет|здравствуй|мир/);
+			expect(batch[1]?.toLowerCase()).toMatch(/доброе|утро/);
+			// Still reusing the same single worker instance
+			expect(createWorkerSpy).toHaveBeenCalledTimes(1);
+		} finally {
+			await translator.dispose();
+		}
+	}, 120_000);
+});

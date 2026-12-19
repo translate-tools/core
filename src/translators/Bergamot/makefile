@@ -3,11 +3,7 @@ SHELL=/bin/bash
 # include docs https://www.gnu.org/software/make/manual/html_node/Include.html
 include .env
 
-build: buildWorker buildWasm exportWasm
-
-buildWorker:
-	npm install
-	npm run worker:build
+build: buildWasm exportWasm
 
 exportWasm:
 	mkdir -p build
@@ -18,7 +14,7 @@ buildWasm: prepareWasm
 	cd bergamot-translator && git checkout -- CMakeLists.txt wasm/CMakeLists.txt
 	# Configure Emscripten for a clean, modular, universal Node.js + Browser + Worker build
 	# with static C++ GEMM linking (zero external wasm_gemm imports, zero post-build JS patching).
-	sed -i 's/-sENVIRONMENT=web,worker/-sENVIRONMENT=web,worker,node\n    -sMODULARIZE=1\n    -sEXPORT_NAME=createBergamotModule/' bergamot-translator/CMakeLists.txt
+	sed -i 's/-sENVIRONMENT=web,worker/-sENVIRONMENT=web,worker,node\n    -sMODULARIZE=1\n    -sEXPORT_ES6=1\n    -sUSE_ES6_IMPORT_META=0\n    -sEXPORT_NAME=createBergamotModule/' bergamot-translator/CMakeLists.txt
 	sed -i '/-sDECLARE_ASM_MODULE_EXPORTS=0/d' bergamot-translator/CMakeLists.txt
 	sed -i 's|bindings/response_bindings.cpp|bindings/response_bindings.cpp\n    $${CMAKE_SOURCE_DIR}/../wasm-gemm-static.cpp|' bergamot-translator/wasm/CMakeLists.txt
 	cd bergamot-translator && mkdir -p build-wasm

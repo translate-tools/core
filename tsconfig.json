@@ -30,7 +30,7 @@
 		"jsx": "react",
 		"allowJs": true,
 		"resolveJsonModule": true,
-		"types": ["vitest/globals"]
+		"types": ["node", "vitest/globals"]
 	},
 	"include": ["**/*.ts"]
 }

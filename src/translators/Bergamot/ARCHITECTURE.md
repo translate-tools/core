@@ -19,8 +19,8 @@ This document captures the architectural decisions, entity contracts, workflows,
 ```
 BergamotTranslator (implements BaseTranslator / TranslatorConstructor)
   ├── engine: IBergamotEngine
-  │     ├── BergamotEngine                 (in-process WASM: Node.js + Browser)
-  │     └── [Planned] WorkerBergamotEngine (runs BergamotEngine inside a Web Worker)
+  │     ├── BergamotEngine                 (in-process WASM: Node.js + Browser main thread)
+  │     └── WorkerBergamotEngine           (Comlink Web Worker adapter with lazy worker spawning)
   ├── router: IBergamotModelRouter
   │     └── BergamotModelRouter            (pure stateless direct + single-hop pivot routing)
   └── modelProvider: IBergamotModelProvider
@@ -28,6 +28,7 @@ BergamotTranslator (implements BaseTranslator / TranslatorConstructor)
         ├── StorageBergamotModelProvider   (pure offline provider backed by storage only)
         └── CachedBergamotModelProvider    (read-through / write-through decorator)
               └── storage: IBergamotModelStorage
+                    ├── MemoryModelStorage           (isomorphic in-memory storage)
                     ├── FileSystemModelStorage       (Node.js disk storage)
                     └── [Planned] IndexedDBModelStorage (Browser IDB storage)
 ```
@@ -80,7 +81,7 @@ To make the build sustainable with **zero post-build JS patching**:
    - Added to the `bergamot-translator-worker` CMake target so `wasm-ld` resolves all GEMM calls statically inside WASM (zero external `wasm_gemm` imports and zero JS↔WASM boundary overhead).
 2. **Official Modular Universal Build Flags (`makefile`)**:
    - `-sENVIRONMENT=web,worker,node` — enables Node.js, Browser, and Web Worker environments.
-   - `-sMODULARIZE=1` + `-sEXPORT_NAME=createBergamotModule` — Emscripten natively generates an isolated UMD/CJS factory returning `Promise<Module>` (supports unlimited instances without global state or `module.exports` clobbering).
+   - `-sMODULARIZE=1` + `-sEXPORT_ES6=1` + `-sUSE_ES6_IMPORT_META=0` + `-sEXPORT_NAME=createBergamotModule` — Emscripten natively generates a pure ESM factory (`export default createBergamotModule`) returning `Promise<Module>` without `import.meta.url`, so it runs natively in Chromium/Web Workers/Vite/Webpack and cleanly transpiles to CJS via Babel in `gulpfile.js`.
    - Removes `-sDECLARE_ASM_MODULE_EXPORTS=0` (incompatible with `MODULARIZE=1`, and no longer needed because there are no external `wasm_gemm` imports).
 3. **Minimal WASM Loader (`src/engine/wasmLoader.ts`)**:
    - Simply loads `.wasm` bytes (from `options.wasmBinary`, `options.wasmUrl`, Node `fs.readFile`, or browser `fetch`) and calls `createBergamotModule({ wasmBinary })`.
@@ -101,13 +102,16 @@ To make the build sustainable with **zero post-build JS patching**:
 
 ---
 
-## 6. Testing Strategy & Disk Cache
+## 6. Testing Strategy (Node.js + Real Browser)
 
-- Test helpers live in `src/translators/Bergamot/__tests__/testUtils.ts`:
-  - `findBergamotTestCacheDir()`: walks up from `__dirname` to find the nearest `node_modules` directory and returns `<nearest>/node_modules/.cache/bergamot` (gitignored, lint-ignored, persists across runs).
-  - `createCachedTestBergamotTranslator()`: composes `RegistryBergamotModelProvider` + `FileSystemModelStorage` + `CachedBergamotModelProvider` + `BergamotModelRouter` + `BergamotEngine`.
-  - `createOfflineTestBergamotTranslator()`: composes `StorageBergamotModelProvider` + `FileSystemModelStorage` + `BergamotModelRouter` + `BergamotEngine` to test zero-network offline execution.
-- Models are downloaded once on the first test run and loaded from disk on all subsequent runs.
+- `vitest.config.mts` loads `.env` (`HEADLESS_BROWSER`, `PLAYWRIGHT_BROWSER_PATH`) and configures two Vitest projects:
+  - **`node`**: runs all `*.test.ts` except `*.browser.test.ts` in Node.js.
+  - **`browser`**: runs all `*.browser.test.ts` in real Chromium via `@vitest/browser-playwright`.
+- **Node test helpers** (`src/translators/Bergamot/__tests__/testUtils.ts`):
+  - `findBergamotTestCacheDir()`: locates nearest `node_modules/.cache/bergamot` for persistent disk caching across Node test runs.
+  - `createCachedTestBergamotTranslator()` and `createOfflineTestBergamotTranslator()`.
+- **Browser tests** (`src/translators/Bergamot/bergamot.browser.test.ts`):
+  - Uses `MemoryModelStorage` (completely independent of Node disk cache) to verify both main-thread `BergamotEngine` and lazy-spawned Comlink `WorkerBergamotEngine` in real Chromium.
 
 ---
 

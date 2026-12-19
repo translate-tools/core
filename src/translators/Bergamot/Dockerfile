@@ -15,6 +15,3 @@ COPY . .
 RUN chown -R node:node .
 
 USER node
-
-# Prepare container
-RUN npm install
