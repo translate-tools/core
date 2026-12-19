@@ -69,21 +69,22 @@ BergamotTranslator (implements BaseTranslator / TranslatorConstructor)
 
 ---
 
-## 4. WASM Build & Emscripten 3.1.8 Constraints
+## 4. WASM Build & Emscripten Configuration
 
-Upstream `browsermt/bergamot-translator` (pinned at `05a87784973b6e1cc591f1f1a9a05c5873d9971e`, Emscripten `3.1.8`) has two important linker constraints:
+Upstream `browsermt/bergamot-translator` (pinned at `05a87784973b6e1cc591f1f1a9a05c5873d9971e`, Emscripten `3.1.8`) originally compiled with `-sENVIRONMENT=web,worker` and left the 7 `int8_*` GEMM symbols undefined so a post-build `sed` script could patch `createWasm()`.
 
-1. **`-sDECLARE_ASM_MODULE_EXPORTS=0` must be preserved**:
-   - Bergamot imports a custom `"wasm_gemm"` module with `int8_*` functions.
-   - Removing `-sDECLARE_ASM_MODULE_EXPORTS=0` causes Emscripten 3.1.8 to enable internal `MINIFY_WASM_IMPORTS_AND_EXPORTS=1` (even at `-g2`), renaming `"wasm_gemm"` and `"env"` to `"a"` and breaking `wasm_gemm` linking.
-   - Because `-sMODULARIZE=1` is incompatible with `-sDECLARE_ASM_MODULE_EXPORTS=0` in Emscripten 3.1.8, `makefile` instead:
-     1. Patches `-sENVIRONMENT=web,worker` → `-sENVIRONMENT=web,worker,node`.
-     2. Builds with `-DCMAKE_BUILD_TYPE=Release` (full `-O3`, unminified `wasm_gemm` imports).
-     3. Wraps the generated `bergamot-translator-worker.js` in a UMD/CJS factory `createBergamotModule(Module) => Promise<Module>` (binding `this` to `Module` so `exportAsmFunctions` does not pollute `globalThis`).
-2. **WASM GEMM Linking (`src/engine/wasmLoader.ts`)**:
-   - Uses Emscripten's `Module.instantiateWasm` hook to pass `{ ...imports, wasm_gemm }` directly to `WebAssembly.instantiate`, supporting both native Firefox `WebAssembly.mozIntGemm` and the embedded fallback functions (`Module.asm[fallbackName]` / `Module['_' + fallbackName]`).
-   - Loads `.wasm` bytes from `options.wasmBinary`, `options.wasmUrl`, Node `fs.readFile` (default in Node), or `fetch('./bergamot-translator-worker.wasm')` (default in Browser).
-3. **Package Build (`gulpfile.js` & `.prettierignore`)**:
+To make the build sustainable with **zero post-build JS patching**:
+
+1. **Static C++ GEMM Linking (`wasm-gemm-static.cpp`)**:
+   - Defines the 7 `extern "C"` GEMM symbols (`int8PrepareA`, `int8PrepareB`, ...) and forwards them directly to `marian-dev`'s compiled WASM SIMD fallback functions (`int8PrepareAFallback`, etc.).
+   - Added to the `bergamot-translator-worker` CMake target so `wasm-ld` resolves all GEMM calls statically inside WASM (zero external `wasm_gemm` imports and zero JS↔WASM boundary overhead).
+2. **Official Modular Universal Build Flags (`makefile`)**:
+   - `-sENVIRONMENT=web,worker,node` — enables Node.js, Browser, and Web Worker environments.
+   - `-sMODULARIZE=1` + `-sEXPORT_NAME=createBergamotModule` — Emscripten natively generates an isolated UMD/CJS factory returning `Promise<Module>` (supports unlimited instances without global state or `module.exports` clobbering).
+   - Removes `-sDECLARE_ASM_MODULE_EXPORTS=0` (incompatible with `MODULARIZE=1`, and no longer needed because there are no external `wasm_gemm` imports).
+3. **Minimal WASM Loader (`src/engine/wasmLoader.ts`)**:
+   - Simply loads `.wasm` bytes (from `options.wasmBinary`, `options.wasmUrl`, Node `fs.readFile`, or browser `fetch`) and calls `createBergamotModule({ wasmBinary })`.
+4. **Package Build (`gulpfile.js` & `.prettierignore`)**:
    - `gulpfile.js` copies `.wasm` files with `{ encoding: false }` (required for binary files in Gulp 5) into both `dist/esm` and `dist`.
    - `.prettierignore` excludes `src/translators/Bergamot/build` and `src/translators/Bergamot/bergamot-translator` so generated Emscripten artifacts are not linted/formatted.
 
