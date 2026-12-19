@@ -30,6 +30,11 @@ const toArrayBuffer = (buffer: Uint8Array): ArrayBuffer => {
 	return copy.buffer;
 };
 
+const dynamicImport = <T>(specifier: string): Promise<T> =>
+	// Use a variable specifier so browser bundlers (Vite/Webpack) do not statically
+	// try to bundle Node built-ins (`node:fs/promises`, `node:path`).
+	import(/* @vite-ignore */ /* webpackIgnore: true */ specifier) as Promise<T>;
+
 /**
  * Node.js filesystem implementation of `IBergamotModelStorage`.
  *
@@ -45,8 +50,8 @@ export class FileSystemModelStorage implements IBergamotModelStorage {
 
 	public async list(): Promise<LanguagesDirection[]> {
 		const [fs, path] = await Promise.all([
-			import('node:fs/promises'),
-			import('node:path'),
+			dynamicImport<typeof import('node:fs/promises')>('node:fs/promises'),
+			dynamicImport<typeof import('node:path')>('node:path'),
 		]);
 
 		let entries;
@@ -71,7 +76,7 @@ export class FileSystemModelStorage implements IBergamotModelStorage {
 	}
 
 	public async has(direction: LanguagesDirection): Promise<boolean> {
-		const path = await import('node:path');
+		const path = await dynamicImport<typeof import('node:path')>('node:path');
 		const metaPath = path.join(
 			this.cacheDir,
 			toSafeDirName(direction),
@@ -83,8 +88,8 @@ export class FileSystemModelStorage implements IBergamotModelStorage {
 
 	public async get(direction: LanguagesDirection): Promise<ModelBuffers | null> {
 		const [fs, path] = await Promise.all([
-			import('node:fs/promises'),
-			import('node:path'),
+			dynamicImport<typeof import('node:fs/promises')>('node:fs/promises'),
+			dynamicImport<typeof import('node:path')>('node:path'),
 		]);
 
 		const modelDir = path.join(this.cacheDir, toSafeDirName(direction));
@@ -123,8 +128,8 @@ export class FileSystemModelStorage implements IBergamotModelStorage {
 		buffers: ModelBuffers,
 	): Promise<void> {
 		const [fs, path] = await Promise.all([
-			import('node:fs/promises'),
-			import('node:path'),
+			dynamicImport<typeof import('node:fs/promises')>('node:fs/promises'),
+			dynamicImport<typeof import('node:path')>('node:path'),
 		]);
 
 		const modelDir = path.join(this.cacheDir, toSafeDirName(direction));
@@ -172,8 +177,8 @@ export class FileSystemModelStorage implements IBergamotModelStorage {
 
 	public async delete(direction: LanguagesDirection): Promise<void> {
 		const [fs, path] = await Promise.all([
-			import('node:fs/promises'),
-			import('node:path'),
+			dynamicImport<typeof import('node:fs/promises')>('node:fs/promises'),
+			dynamicImport<typeof import('node:path')>('node:path'),
 		]);
 
 		const modelDir = path.join(this.cacheDir, toSafeDirName(direction));
@@ -182,7 +187,8 @@ export class FileSystemModelStorage implements IBergamotModelStorage {
 
 	// eslint-disable-next-line class-methods-use-this
 	private async readMeta(metaPath: string): Promise<ModelMeta | null> {
-		const fs = await import('node:fs/promises');
+		const fs =
+			await dynamicImport<typeof import('node:fs/promises')>('node:fs/promises');
 		try {
 			const raw = await fs.readFile(metaPath, 'utf8');
 			return modelMetaSchema.parse(JSON.parse(raw));

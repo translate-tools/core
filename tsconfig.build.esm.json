@@ -1,0 +1,19 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"rootDir": "src",
+		"outDir": "dist/esm",
+		"module": "esnext",
+		"target": "es2020",
+		"declaration": true,
+		"sourceMap": true
+	},
+	"include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.js"],
+	"exclude": [
+		"src/**/*.test.ts",
+		"src/**/*.test.tsx",
+		"src/**/__tests__/**",
+		"src/translators/Bergamot/bergamot-translator/**",
+		"src/translators/Bergamot/build/bergamot-translator-worker.js"
+	]
+}

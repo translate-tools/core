@@ -10,8 +10,31 @@ const isNodeEnvironment = (): boolean =>
 
 const dynamicImport = <T>(specifier: string): Promise<T> =>
 	// Use a variable specifier so browser bundlers (Vite/Webpack) do not statically
-	// try to bundle Node built-ins (`node:fs/promises`, `node:path`).
+	// try to bundle Node built-ins (`node:fs/promises`, `node:path`, `node:url`).
 	import(/* @vite-ignore */ /* webpackIgnore: true */ specifier) as Promise<T>;
+
+const resolveNodeWasmPath = async (): Promise<string> => {
+	const [path, url] = await Promise.all([
+		dynamicImport<typeof import('node:path')>('node:path'),
+		dynamicImport<typeof import('node:url')>('node:url'),
+	]);
+
+	if (typeof __dirname === 'string') {
+		return path.resolve(__dirname, '../../build/bergamot-translator-worker.wasm');
+	}
+
+	// Native Node.js ESM: resolve from the current module's file URL via stack/caller or fallback
+	const stack = new Error().stack ?? '';
+	const fileUrlMatch = /file:\/\/[^\s):]+/.exec(stack);
+	if (fileUrlMatch) {
+		const currentDir = path.dirname(url.fileURLToPath(fileUrlMatch[0]));
+		return path.resolve(currentDir, '../../build/bergamot-translator-worker.wasm');
+	}
+
+	throw new Error(
+		'Could not determine Bergamot WASM binary path in Node ESM. Provide "wasmBinary" in engineOptions.',
+	);
+};
 
 const resolveDefaultBrowserWasmUrl = (): string => {
 	if (typeof self !== 'undefined' && typeof self.location.href === 'string') {
@@ -38,14 +61,9 @@ const loadWasmBinaryBytes = async (
 	}
 
 	if (isNodeEnvironment()) {
-		const [fs, path] = await Promise.all([
-			dynamicImport<typeof import('node:fs/promises')>('node:fs/promises'),
-			dynamicImport<typeof import('node:path')>('node:path'),
-		]);
-		const wasmPath = path.resolve(
-			__dirname,
-			'../../build/bergamot-translator-worker.wasm',
-		);
+		const fs =
+			await dynamicImport<typeof import('node:fs/promises')>('node:fs/promises');
+		const wasmPath = await resolveNodeWasmPath();
 		const fileBuffer = await fs.readFile(wasmPath);
 		return new Uint8Array(
 			fileBuffer.buffer,

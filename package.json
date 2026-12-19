@@ -22,14 +22,15 @@
 	"license": "Apache-2.0",
 	"author": "Robert Vitonsky <https://github.com/vitonsky>",
 	"homepage": "https://github.com/translate-tools/core",
+	"type": "commonjs",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/translate-tools/core"
+		"url": "git+https://github.com/translate-tools/core.git"
 	},
 	"scripts": {
 		"test": "vitest",
 		"test:package": "bash scripts/test-package.sh",
-		"build": "rm -rf ./dist && gulp",
+		"build": "node scripts/build.mjs",
 		"lint": "prettier \"{*,**/*}.{ts,tsx,js,jsx}\" --check && eslint --max-warnings 0 .",
 		"lint:package": "npx --yes publint ./dist",
 		"prettify": "prettier --write **/*.{ts,tsx,js} && eslint --fix .",
@@ -54,7 +55,6 @@
 		"zod": "^4.0.5"
 	},
 	"devDependencies": {
-		"@babel/plugin-transform-modules-commonjs": "^7.27.1",
 		"@commitlint/cli": "^19.8.1",
 		"@commitlint/config-conventional": "^19.8.1",
 		"@eslint/js": "^9.31.0",
@@ -74,14 +74,8 @@
 		"eslint-plugin-import": "^2.32.0",
 		"eslint-plugin-simple-import-sort": "^12.1.1",
 		"eslint-plugin-unused-imports": "^4.1.4",
-		"gulp": "^5.0.1",
-		"gulp-babel": "^8.0.0",
-		"gulp-clean-package": "^0.0.2",
-		"gulp-sourcemaps": "^2.6.5",
-		"gulp-typescript": "^6.0.0-alpha.1",
 		"husky": "^9.1.7",
 		"lint-staged": "^16.1.2",
-		"merge-stream": "^2.0.0",
 		"music-metadata": "^11.7.0",
 		"playwright": "^1.66.1",
 		"prettier": "^3.6.2",

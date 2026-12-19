@@ -1,0 +1,18 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"rootDir": "src",
+		"outDir": "dist",
+		"module": "commonjs",
+		"target": "es2020",
+		"declaration": true,
+		"sourceMap": true
+	},
+	"include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.js"],
+	"exclude": [
+		"src/**/*.test.ts",
+		"src/**/*.test.tsx",
+		"src/**/__tests__/**",
+		"src/translators/Bergamot/bergamot-translator/**"
+	]
+}
