@@ -85,9 +85,9 @@ To make the build sustainable with **zero post-build JS patching**:
    - Removes `-sDECLARE_ASM_MODULE_EXPORTS=0` (incompatible with `MODULARIZE=1`, and no longer needed because there are no external `wasm_gemm` imports).
 3. **Minimal WASM Loader (`src/engine/wasmLoader.ts`)**:
    - Simply loads `.wasm` bytes (from `options.wasmBinary`, `options.wasmUrl`, Node `fs.readFile`, or browser `fetch`) and calls `createBergamotModule({ wasmBinary })`.
-4. **Package Build (`scripts/build.mjs`, `tsconfig.build.{cjs,esm}.json`, `.prettierignore`)**:
-   - `scripts/build.mjs` compiles `src/` directly with TypeScript (`tsc`) into `dist/` (CommonJS, `"type": "commonjs"`) and `dist/esm/` (ES Modules, `dist/esm/package.json` with `{"type": "module"}`), preserving all deep subpath import paths.
-   - Copies `.wasm` and `.d.ts` assets into both targets, and rewrites extensionless relative imports in `dist/esm/**/*.js` to include explicit `.js` / `/index.js` extensions for native Node.js ESM compatibility.
+4. **Package Build (`tsdown.config.ts`, `.prettierignore`)**:
+   - `tsdown` (`unbundle: true`, `dts: true`, `sourcemap: true`) compiles `src/` into `dist/` (CommonJS, `"type": "commonjs"`) and `dist/esm/` (ES Modules, `dist/esm/package.json` with `{"type": "module"}`), preserving all deep subpath import paths and automatically emitting `.js` extensions on relative ESM imports.
+   - Copies `.wasm` binaries and package metadata (`README.md`, `LICENSE`, `CHANGELOG.md`, cleaned `package.json`) into `dist/`.
    - `.prettierignore` excludes `src/translators/Bergamot/build` and `src/translators/Bergamot/bergamot-translator` so generated Emscripten artifacts are not linted/formatted.
 
 ---
