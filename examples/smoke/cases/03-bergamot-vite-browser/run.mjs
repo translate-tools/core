@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+
+import { chromium } from 'playwright';
+import { build, preview } from 'vite';
+
+const root = process.cwd();
+
+await build({ root, logLevel: 'warn' });
+
+const server = await preview({
+	root,
+	preview: { port: 4173, strictPort: false },
+});
+const url = server.resolvedUrls.local[0];
+
+const browser = await chromium.launch({ headless: true });
+try {
+	const page = await browser.newPage();
+	page.on('pageerror', (err) => console.error('Browser pageerror:', err));
+
+	await page.goto(url);
+	await page.waitForFunction(() => window.__SMOKE_RESULT__ !== undefined, null, {
+		timeout: 120_000,
+	});
+
+	const outcome = await page.evaluate(() => window.__SMOKE_RESULT__);
+	assert.equal(outcome.ok, true, `Browser translation failed: ${outcome.error}`);
+	console.log('Vite browser translated:', outcome.result);
+	assert.match(outcome.result.toLowerCase(), /привет|здравствуй|мир/);
+} finally {
+	await browser.close();
+	server.httpServer.close();
+}
