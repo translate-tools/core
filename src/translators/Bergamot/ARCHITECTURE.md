@@ -70,25 +70,20 @@ BergamotTranslator (implements BaseTranslator / TranslatorConstructor)
 
 ---
 
-## 4. WASM Build & Emscripten Configuration
+## 4. WASM Package & Build Configuration
 
-Upstream `browsermt/bergamot-translator` (pinned at `05a87784973b6e1cc591f1f1a9a05c5873d9971e`, Emscripten `3.1.8`) originally compiled with `-sENVIRONMENT=web,worker` and left the 7 `int8_*` GEMM symbols undefined so a post-build `sed` script could patch `createWasm()`.
+The compiled Bergamot WASM binary and universal JS bindings (ESM + CJS + TypeScript declarations) live in the companion NPM package **`@anylang/bergamot-wasm`** (source recipe in `packages/bergamot-wasm/`):
 
-To make the build sustainable with **zero post-build JS patching**:
-
-1. **Static C++ GEMM Linking (`wasm-gemm-static.cpp`)**:
-   - Defines the 7 `extern "C"` GEMM symbols (`int8PrepareA`, `int8PrepareB`, ...) and forwards them directly to `marian-dev`'s compiled WASM SIMD fallback functions (`int8PrepareAFallback`, etc.).
-   - Added to the `bergamot-translator-worker` CMake target so `wasm-ld` resolves all GEMM calls statically inside WASM (zero external `wasm_gemm` imports and zero JS↔WASM boundary overhead).
-2. **Official Modular Universal Build Flags (`makefile`)**:
-   - `-sENVIRONMENT=web,worker` — omits Emscripten's Node-specific `fs`/`__dirname`/`process.on(...)` code (which breaks native Node ESM and adds global listeners); works in Node CJS & ESM as well because `wasmLoader.ts` supplies `wasmBinary` directly.
-   - `-sMODULARIZE=1` + `-sEXPORT_ES6=1` + `-sUSE_ES6_IMPORT_META=0` + `-sEXPORT_NAME=createBergamotModule` — Emscripten natively generates a pure ESM factory (`export default createBergamotModule`) returning `Promise<Module>` without `import.meta.url`, so it runs natively in Chromium/Web Workers/Vite/Webpack and compiles cleanly to both ESM (`dist/esm/`) and CJS (`dist/`) via `tsdown`.
-   - Removes `-sDECLARE_ASM_MODULE_EXPORTS=0` (incompatible with `MODULARIZE=1`, and no longer needed because there are no external `wasm_gemm` imports).
+1. **Static C++ GEMM Linking (`packages/bergamot-wasm/wasm-gemm-static.cpp`)**:
+   - Defines the 7 `extern "C"` GEMM symbols (`int8PrepareA`, `int8PrepareB`, ...) and forwards them directly to `marian-dev`'s compiled WASM SIMD fallback functions (`int8PrepareAFallback`, etc.), eliminating external `wasm_gemm` imports and JS↔WASM boundary overhead.
+2. **Native Dual ESM + CJS Emscripten Targets (`packages/bergamot-wasm/wasm-targets.cmake`)**:
+   - Builds both native Emscripten ESM (`-sMODULARIZE=1 -sEXPORT_ES6=1 -sUSE_ES6_IMPORT_META=0`) and CJS (`-sMODULARIZE=1`) outputs with `-sENVIRONMENT=web,worker` (zero post-build JS patching).
+   - Exposes `@anylang/bergamot-wasm` (module factory + types) and `@anylang/bergamot-wasm/wasm` (`.wasm` binary).
 3. **Minimal WASM Loader (`src/engine/wasmLoader.ts`)**:
-   - Simply loads `.wasm` bytes (from `options.wasmBinary`, `options.wasmUrl`, Node `fs.readFile`, or browser `fetch`) and calls `createBergamotModule({ wasmBinary })`.
-4. **Package Build (`tsdown.config.mts`, `.prettierignore`)**:
+   - Imports `createBergamotModule` from `@anylang/bergamot-wasm`.
+   - Loads `.wasm` bytes from `options.wasmBinary`, `options.wasmUrl`, Node `require.resolve('@anylang/bergamot-wasm/wasm')` / `createRequire(import.meta.url)`, or browser `fetch`, and calls `createBergamotModule({ wasmBinary })`.
+4. **Package Build (`tsdown.config.mts`)**:
    - `tsdown` (`unbundle: true`, `dts: true`, `sourcemap: true`) compiles `src/` into `dist/` (CommonJS, `"type": "commonjs"`) and `dist/esm/` (ES Modules, `dist/esm/package.json` with `{"type": "module"}`), preserving all deep subpath import paths and automatically emitting `.js` extensions on relative ESM imports.
-   - Copies `.wasm` binaries and package metadata (`README.md`, `LICENSE`, `CHANGELOG.md`, cleaned `package.json`) into `dist/`.
-   - `.prettierignore` excludes `src/translators/Bergamot/build` and `src/translators/Bergamot/bergamot-translator` so generated Emscripten artifacts are not linted/formatted.
 
 ---
 

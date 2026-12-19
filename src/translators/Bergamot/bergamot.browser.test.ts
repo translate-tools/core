@@ -1,3 +1,5 @@
+import wasmUrl from '@anylang/bergamot-wasm/wasm?url';
+
 import { basicFetcher } from '../../utils/fetcher/basicFetcher';
 
 import {
@@ -10,7 +12,6 @@ import {
 	RegistryBergamotModelProvider,
 	WorkerBergamotEngine,
 } from '.';
-import wasmUrl from './build/bergamot-translator-worker.wasm?url';
 
 const createBrowserModelProvider = () => {
 	const storage = new MemoryModelStorage();

@@ -1,10 +1,11 @@
-import { LanguagesDirection, ModelBuffers } from '../types';
-import {
+import type {
 	BergamotAlignedMemory,
 	BergamotBlockingService,
 	BergamotEmscriptenModule,
 	BergamotWasmTranslationModel,
-} from './emscriptenTypes';
+} from '@anylang/bergamot-wasm';
+
+import { LanguagesDirection, ModelBuffers } from '../types';
 import {
 	BergamotEngineOptions,
 	BergamotTranslateRequest,

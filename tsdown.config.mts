@@ -52,27 +52,13 @@ export default defineConfig([
 		format: 'cjs',
 		outDir: 'dist',
 		clean: true,
-		copy: [
-			'README.md',
-			'LICENSE',
-			'CHANGELOG.md',
-			{
-				from: 'src/translators/Bergamot/build/bergamot-translator-worker.wasm',
-				to: 'dist/translators/Bergamot/build',
-			},
-		],
+		copy: ['README.md', 'LICENSE', 'CHANGELOG.md'],
 	},
 	{
 		...sharedConfig,
 		format: 'esm',
 		outDir: 'dist/esm',
 		clean: false,
-		copy: [
-			{
-				from: 'src/translators/Bergamot/build/bergamot-translator-worker.wasm',
-				to: 'dist/esm/translators/Bergamot/build',
-			},
-		],
 		onSuccess: writeDistPackageMetadata,
 	},
 ]);

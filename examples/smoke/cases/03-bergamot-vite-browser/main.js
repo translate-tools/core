@@ -1,3 +1,4 @@
+import wasmUrl from '@anylang/bergamot-wasm/wasm?url';
 import {
 	BergamotModelRouter,
 	BergamotTranslator,
@@ -5,7 +6,6 @@ import {
 	RegistryBergamotModelProvider,
 	WorkerBergamotEngine,
 } from 'anylang/esm/translators/Bergamot';
-import wasmUrl from 'anylang/esm/translators/Bergamot/build/bergamot-translator-worker.wasm?url';
 import BergamotWorker from 'anylang/esm/translators/Bergamot/src/engine/worker/bergamot.worker.js?worker';
 import { basicFetcher } from 'anylang/esm/utils/fetcher/basicFetcher';
 

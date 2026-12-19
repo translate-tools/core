@@ -46,6 +46,7 @@
 		"access": "public"
 	},
 	"dependencies": {
+		"@anylang/bergamot-wasm": "^0.0.1",
 		"@xmldom/xmldom": "^0.9.8",
 		"comlink": "^4.4.2",
 		"isomorphic-fetch": "^3.0.0",

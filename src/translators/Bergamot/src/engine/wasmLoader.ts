@@ -1,7 +1,10 @@
-import createBergamotModule from '../../build/bergamot-translator-worker';
+import createBergamotModule, {
+	type BergamotEmscriptenModule,
+} from '@anylang/bergamot-wasm';
 
-import { BergamotEmscriptenModule } from './emscriptenTypes';
 import { BergamotEngineOptions } from './types';
+
+const BERGAMOT_WASM_SPECIFIER = '@anylang/bergamot-wasm/wasm';
 
 const isNodeEnvironment = (): boolean =>
 	typeof process === 'object' &&
@@ -10,30 +13,13 @@ const isNodeEnvironment = (): boolean =>
 
 const dynamicImport = <T>(specifier: string): Promise<T> =>
 	// Use a variable specifier so browser bundlers (Vite/Webpack) do not statically
-	// try to bundle Node built-ins (`node:fs/promises`, `node:path`, `node:url`).
+	// try to bundle Node built-ins (`node:fs/promises`, `node:module`).
 	import(/* @vite-ignore */ /* webpackIgnore: true */ specifier) as Promise<T>;
 
 const resolveNodeWasmPath = async (): Promise<string> => {
-	const [path, url] = await Promise.all([
-		dynamicImport<typeof import('node:path')>('node:path'),
-		dynamicImport<typeof import('node:url')>('node:url'),
-	]);
-
-	if (typeof __dirname === 'string') {
-		return path.resolve(__dirname, '../../build/bergamot-translator-worker.wasm');
-	}
-
-	// Native Node.js ESM: resolve from the current module's file URL via stack/caller or fallback
-	const stack = new Error().stack ?? '';
-	const fileUrlMatch = /file:\/\/[^\s):]+/.exec(stack);
-	if (fileUrlMatch) {
-		const currentDir = path.dirname(url.fileURLToPath(fileUrlMatch[0]));
-		return path.resolve(currentDir, '../../build/bergamot-translator-worker.wasm');
-	}
-
-	throw new Error(
-		'Could not determine Bergamot WASM binary path in Node ESM. Provide "wasmBinary" in engineOptions.',
-	);
+	const mod = await dynamicImport<typeof import('node:module')>('node:module');
+	const nodeRequire = mod.createRequire(import.meta.url);
+	return nodeRequire.resolve(BERGAMOT_WASM_SPECIFIER);
 };
 
 const resolveDefaultBrowserWasmUrl = (): string => {
