@@ -1,6 +1,6 @@
 {
 	"name": "@anylang/bergamot-wasm",
-	"version": "0.0.1",
+	"version": "0.0.2",
 	"description": "Compiled Bergamot translator WASM binary and JS bindings for AnyLang",
 	"license": "MPL-2.0",
 	"homepage": "https://github.com/translate-tools/core",
@@ -17,6 +17,10 @@
 	},
 	"type": "module",
 	"files": ["build", "README.md", "LICENSE"],
+	"sideEffects": false,
+	"main": "./build/bergamot-translator-worker.cjs",
+	"module": "./build/bergamot-translator-worker.js",
+	"types": "./build/bergamot-translator-worker.d.ts",
 	"exports": {
 		".": {
 			"import": {

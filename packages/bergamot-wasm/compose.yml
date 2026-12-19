@@ -3,7 +3,7 @@ services:
   bergamot:
     user: node
     platform: linux/amd64
-    build: .
+    build: docker
     volumes:
       - ./build:/mnt/bergamot/build
       - bergamot-translator:/mnt/bergamot/bergamot-translator
