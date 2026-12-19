@@ -20,8 +20,8 @@ echo "==> 2/4 Packing ./dist into fixed archive anylang.tgz..."
 PACKED_FILE="$(npm pack ./dist --pack-destination "${TMP_DIR}" --silent | tail -n 1)"
 mv "${TMP_DIR}/${PACKED_FILE}" "${TGZ_PATH}"
 
-# echo "==> 3/4 Linting packed tarball with publint..."
-# npx --yes publint "${TGZ_PATH}"
+echo "==> 3/4 Linting packed tarball with publint..."
+npx --yes publint "${TGZ_PATH}"
 
 echo "==> 4/4 Running clean-room smoke tests in Docker..."
 docker build -t "${IMAGE_NAME}" "${ROOT_DIR}/examples/smoke"
