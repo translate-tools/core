@@ -80,12 +80,12 @@ To make the build sustainable with **zero post-build JS patching**:
    - Defines the 7 `extern "C"` GEMM symbols (`int8PrepareA`, `int8PrepareB`, ...) and forwards them directly to `marian-dev`'s compiled WASM SIMD fallback functions (`int8PrepareAFallback`, etc.).
    - Added to the `bergamot-translator-worker` CMake target so `wasm-ld` resolves all GEMM calls statically inside WASM (zero external `wasm_gemm` imports and zero JS↔WASM boundary overhead).
 2. **Official Modular Universal Build Flags (`makefile`)**:
-   - `-sENVIRONMENT=web,worker,node` — enables Node.js, Browser, and Web Worker environments.
-   - `-sMODULARIZE=1` + `-sEXPORT_ES6=1` + `-sUSE_ES6_IMPORT_META=0` + `-sEXPORT_NAME=createBergamotModule` — Emscripten natively generates a pure ESM factory (`export default createBergamotModule`) returning `Promise<Module>` without `import.meta.url`, so it runs natively in Chromium/Web Workers/Vite/Webpack and cleanly transpiles to CJS via Babel in `gulpfile.js`.
+   - `-sENVIRONMENT=web,worker` — omits Emscripten's Node-specific `fs`/`__dirname`/`process.on(...)` code (which breaks native Node ESM and adds global listeners); works in Node CJS & ESM as well because `wasmLoader.ts` supplies `wasmBinary` directly.
+   - `-sMODULARIZE=1` + `-sEXPORT_ES6=1` + `-sUSE_ES6_IMPORT_META=0` + `-sEXPORT_NAME=createBergamotModule` — Emscripten natively generates a pure ESM factory (`export default createBergamotModule`) returning `Promise<Module>` without `import.meta.url`, so it runs natively in Chromium/Web Workers/Vite/Webpack and compiles cleanly to both ESM (`dist/esm/`) and CJS (`dist/`) via `tsdown`.
    - Removes `-sDECLARE_ASM_MODULE_EXPORTS=0` (incompatible with `MODULARIZE=1`, and no longer needed because there are no external `wasm_gemm` imports).
 3. **Minimal WASM Loader (`src/engine/wasmLoader.ts`)**:
    - Simply loads `.wasm` bytes (from `options.wasmBinary`, `options.wasmUrl`, Node `fs.readFile`, or browser `fetch`) and calls `createBergamotModule({ wasmBinary })`.
-4. **Package Build (`tsdown.config.ts`, `.prettierignore`)**:
+4. **Package Build (`tsdown.config.mts`, `.prettierignore`)**:
    - `tsdown` (`unbundle: true`, `dts: true`, `sourcemap: true`) compiles `src/` into `dist/` (CommonJS, `"type": "commonjs"`) and `dist/esm/` (ES Modules, `dist/esm/package.json` with `{"type": "module"}`), preserving all deep subpath import paths and automatically emitting `.js` extensions on relative ESM imports.
    - Copies `.wasm` binaries and package metadata (`README.md`, `LICENSE`, `CHANGELOG.md`, cleaned `package.json`) into `dist/`.
    - `.prettierignore` excludes `src/translators/Bergamot/build` and `src/translators/Bergamot/bergamot-translator` so generated Emscripten artifacts are not linted/formatted.

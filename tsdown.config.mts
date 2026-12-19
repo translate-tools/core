@@ -15,11 +15,6 @@ const sharedConfig: UserConfig = {
 	dts: true,
 	sourcemap: true,
 	platform: 'neutral',
-	deps: {
-		// Ignore conditional node imports
-		// We expect that all these imports will be under condition
-		neverBundle: ['fs', 'path'],
-	},
 	target: 'es2020',
 	outExtensions: () => ({ js: '.js', dts: '.d.ts' }),
 	checks: {
