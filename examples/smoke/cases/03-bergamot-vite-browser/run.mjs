@@ -5,7 +5,18 @@ import { build, preview } from 'vite';
 
 const root = process.cwd();
 
-await build({ root, logLevel: 'warn' });
+await build({
+	root,
+	logLevel: 'warn',
+	build: {
+		rollupOptions: {
+			onwarn(warning, warn) {
+				if (warning.code === 'INVALID_ANNOTATION') return;
+				warn(warning);
+			},
+		},
+	},
+});
 
 const server = await preview({
 	root,
