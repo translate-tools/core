@@ -1,7 +1,7 @@
 {
 	"compilerOptions": {
-		"module": "NodeNext",
-		"moduleResolution": "NodeNext",
+		"module": "ESNext",
+		"moduleResolution": "Bundler",
 		"target": "es6",
 		"esModuleInterop": true,
 		"strict": true,

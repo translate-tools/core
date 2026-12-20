@@ -34,7 +34,7 @@
 		"lint": "prettier \"{*,**/*}.{ts,js,jsx}\" --check && eslint --max-warnings 0 .",
 		"lint:package": "npx --yes publint ./dist",
 		"prettify": "prettier --write **/*.{ts,js} && eslint --fix .",
-		"release": "npm run build && cd ./dist && npm publish",
+		"release": "npm run test:package && npm run build && cd ./dist && npm publish",
 		"release:patch": "npm version patch && npm run release",
 		"release:minor": "npm version minor && npm run release",
 		"prepare": "husky"
