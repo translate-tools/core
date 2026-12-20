@@ -32,11 +32,14 @@ jobs:
       - name: Install packages
         run: npm install
 
+      - name: Lint the code
+        run: npm run lint
+
       - name: Run tests
         run: npm test
 
       - name: Build package
         run: npm run build
 
-      - name: Lint the code
-        run: npm run build
+      - name: Run smoke tests for package
+        run: npm run test:package
