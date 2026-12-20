@@ -1,7 +1,7 @@
 {
 	"compilerOptions": {
-		"module": "esnext",
-		"moduleResolution": "node",
+		"module": "NodeNext",
+		"moduleResolution": "NodeNext",
 		"target": "es6",
 		"esModuleInterop": true,
 		"strict": true,
@@ -32,5 +32,5 @@
 		"resolveJsonModule": true,
 		"types": ["node", "vitest/globals"]
 	},
-	"include": ["**/*.ts"]
+	"include": ["**/*.ts", "*.mts"]
 }

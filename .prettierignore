@@ -9,5 +9,4 @@ node_modules
 
 dist
 examples
-packages/bergamot-wasm/build
-packages/bergamot-wasm/bergamot-translator
+packages/bergamot-wasm
