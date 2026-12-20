@@ -47,5 +47,5 @@ test(
 			}),
 		).resolves.matchSnapshot();
 	},
-	{ timeout: translators.length * 10_000 },
+	translators.length * 10_000,
 );
