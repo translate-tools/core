@@ -145,7 +145,7 @@ describe('AggregatedBergamotRegistryProvider', () => {
 
 			await expect(aggregator.getModels()).rejects.toThrow('transient');
 
-			const models = await aggregator.getModels();
+			await aggregator.getModels();
 
 			expect(attempts).toBe(2); // retry happened after reset-on-error
 
