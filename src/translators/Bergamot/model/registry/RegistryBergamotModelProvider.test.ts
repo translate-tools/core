@@ -91,7 +91,7 @@ const createProvider = (): RegistryBergamotModelProvider =>
 	});
 
 describe('RegistryBergamotModelProvider', () => {
-	test('derives Marian config for split-vocab intgemm8 model with quality model', async () => {
+	test('derives Marian config from intgemm8 model and quality model', async () => {
 		const buffers = await createProvider().getModel({ from: 'uk', to: 'en' });
 
 		expect(decode(buffers.model)).toBe('MODEL-UKEN');
@@ -107,7 +107,7 @@ describe('RegistryBergamotModelProvider', () => {
 		});
 	});
 
-	test('supports single-vocab layout and prefers explicit registry config', async () => {
+	test('supports single-vocab layout and explicit config precedence', async () => {
 		const buffers = await createProvider().getModel({ from: 'en', to: 'ru' });
 
 		expect(buffers.vocabs).toHaveLength(1);

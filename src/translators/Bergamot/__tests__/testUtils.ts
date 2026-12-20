@@ -53,7 +53,6 @@ export const createCachedTestBergamotTranslator = (
 
 	const registryProvider = new MozillaBergamotRegistryProvider(basicFetcher, {
 		registryUrl: DEFAULT_MOZILLA_REGISTRY_URL,
-		architecturePriority: ['base', 'base-memory', 'tiny'],
 	});
 
 	const modelProvider0 = new RegistryBergamotModelProvider({

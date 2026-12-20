@@ -20,7 +20,6 @@ const createBrowserModelProvider = () => {
 	const storage = new MemoryModelStorage();
 	const registryProvider = new MozillaBergamotRegistryProvider(basicFetcher, {
 		registryUrl: DEFAULT_MOZILLA_REGISTRY_URL,
-		architecturePriority: ['base', 'base-memory', 'tiny'],
 	});
 	const modelProvider = new RegistryBergamotModelProvider({
 		registryProvider,

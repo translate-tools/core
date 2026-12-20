@@ -13,8 +13,12 @@ export type RegistryModelFileReference = {
 export type RegistryTranslationModel = LanguagesDirection & {
 	files: Record<string, RegistryModelFileReference>;
 	config: ModelConfig;
-	architecture?: string;
-	releaseStatus?: string | null;
+};
+
+/** Client-side resource limits applied while resolving model candidates. */
+export type ModelSelectionPreferences = {
+	/** Maximum acceptable model binary size in bytes; oversized candidates are eliminated. */
+	maxModelBytes?: number;
 };
 
 export interface IBergamotRegistryProvider {

@@ -20,7 +20,6 @@ const models: {
 		create() {
 			return new MozillaBergamotRegistryProvider(basicFetcher, {
 				registryUrl: DEFAULT_MOZILLA_REGISTRY_URL,
-				architecturePriority: ['base', 'base-memory', 'tiny'],
 			});
 		},
 		expectedLanguagePairs: [
