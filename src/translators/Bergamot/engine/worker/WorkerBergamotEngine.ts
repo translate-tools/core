@@ -19,7 +19,7 @@ export type WorkerBergamotEngineOptions = {
 	 * new WorkerBergamotEngine({
 	 *   createWorker: () =>
 	 *     new Worker(
-	 *       new URL('anylang/esm/translators/Bergamot/src/engine/worker/bergamot.worker.js', import.meta.url),
+	 *       new URL('anylang/esm/translators/Bergamot/engine/worker/bergamot.worker.js', import.meta.url),
 	 *       { type: 'module' },
 	 *     ),
 	 * });

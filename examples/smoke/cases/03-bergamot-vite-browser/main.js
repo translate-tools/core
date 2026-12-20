@@ -6,7 +6,7 @@ import {
 	RegistryBergamotModelProvider,
 	WorkerBergamotEngine,
 } from 'anylang/esm/translators/Bergamot';
-import BergamotWorker from 'anylang/esm/translators/Bergamot/src/engine/worker/bergamot.worker.js?worker';
+import BergamotWorker from 'anylang/esm/translators/Bergamot/engine/worker/bergamot.worker.js?worker';
 import { basicFetcher } from 'anylang/esm/utils/fetcher/basicFetcher';
 
 const translator = new BergamotTranslator({
