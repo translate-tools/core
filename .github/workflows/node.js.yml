@@ -38,6 +38,9 @@ jobs:
       - name: Lint the code
         run: npm run lint
 
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps
+
       - name: Run tests
         run: npm test
 
