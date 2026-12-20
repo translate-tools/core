@@ -1,7 +1,7 @@
 {
 	"compilerOptions": {
-		"module": "ESNext",
-		"moduleResolution": "Bundler",
+		"module": "esnext",
+		"moduleResolution": "bundler",
 		"target": "es6",
 		"esModuleInterop": true,
 		"strict": true,
@@ -30,7 +30,7 @@
 		"jsx": "react",
 		"allowJs": true,
 		"resolveJsonModule": true,
-		"types": ["node", "vitest/globals"]
+		"types": ["node", "vitest/globals", "./types.d.ts"]
 	},
 	"include": ["**/*.ts", "*.mts"]
 }

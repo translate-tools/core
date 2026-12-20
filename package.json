@@ -31,7 +31,7 @@
 		"test": "vitest",
 		"test:package": "bash scripts/test-package.sh",
 		"build": "tsdown",
-		"lint": "prettier \"{*,**/*}.{ts,js,jsx}\" --check && eslint --max-warnings 0 .",
+		"lint": "tsc --noEmit && prettier \"{*,**/*}.{ts,js,jsx}\" --check && eslint --max-warnings 0 .",
 		"lint:package": "npx --yes publint ./dist",
 		"prettify": "prettier --write **/*.{ts,js} && eslint --fix .",
 		"release": "npm run test:package && npm run build && cd ./dist && npm publish",
