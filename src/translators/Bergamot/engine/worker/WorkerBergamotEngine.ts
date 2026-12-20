@@ -29,7 +29,10 @@ export type WorkerBergamotEngineOptions = {
 
 	/**
 	 * When `true`, transfers model `ArrayBuffer`s to the worker zero-copy using
-	 * `Comlink.transfer(...)` (which detaches them in the main thread).
+	 * `Comlink.transfer(...)` — which DETACHES them on the calling thread at RPC
+	 * dispatch time, before the worker confirms anything. Every transferred
+	 * buffer becomes zero-length immediately: never reuse a buffers object
+	 * across loads or share it with caches/persistence once this is enabled.
 	 * Defaults to `false` (structured clone, safe for shared/cached buffers).
 	 */
 	transferBuffers?: boolean;
