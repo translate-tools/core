@@ -21,7 +21,7 @@ import {
  * Walks up the directory tree from `startDir` to locate the nearest
  * `node_modules` directory and returns `<nearest>/node_modules/.cache/bergamot`.
  */
-export const findBergamotTestCacheDir = (startDir: string = __dirname): string => {
+const findBergamotTestCacheDir = (startDir: string = __dirname): string => {
 	let currentDir = path.resolve(startDir);
 
 	// eslint-disable-next-line @typescript-eslint/no-unnecessary-condition

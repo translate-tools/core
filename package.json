@@ -37,7 +37,8 @@
 		"release": "npm run test:package && npm run build && cd ./dist && npm publish",
 		"release:patch": "npm version patch && npm run release",
 		"release:minor": "npm version minor && npm run release",
-		"prepare": "husky"
+		"prepare": "husky",
+		"knip": "knip"
 	},
 	"engines": {
 		"node": ">=18"
@@ -61,11 +62,9 @@
 		"@eslint/js": "^9.31.0",
 		"@types/jsdom": "^21.1.7",
 		"@types/lodash": "^4.17.20",
-		"@types/node": "^24.0.14",
-		"@types/xmldom": "^0.1.34",
+		"@types/node": "^24.19.5",
 		"@typescript-eslint/eslint-plugin": "^8.37.0",
 		"@typescript-eslint/parser": "^8.37.0",
-		"@vitest/browser": "^5.1.2",
 		"@vitest/browser-playwright": "^5.1.2",
 		"@xenova/transformers": "^2.0.1",
 		"dotenv": "^18.0.10",
@@ -76,6 +75,7 @@
 		"eslint-plugin-simple-import-sort": "^12.1.1",
 		"eslint-plugin-unused-imports": "^4.1.4",
 		"husky": "^9.1.7",
+		"knip": "^6.57.0",
 		"lint-staged": "^16.1.2",
 		"music-metadata": "^11.7.0",
 		"playwright": "^1.66.1",
