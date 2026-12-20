@@ -12,3 +12,4 @@ export * from './buffers';
 export * from './time';
 export * from './strings';
 export * from './url';
+export * from './hash';

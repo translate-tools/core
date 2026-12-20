@@ -1,4 +1,5 @@
 import { Fetcher } from '../../../../utils/fetcher/types';
+import { sha256Hex } from '../../../../utils/hash';
 import { LanguagesDirection, ModelBuffers, ModelConfig } from '../../types';
 
 import { IBergamotModelProvider } from '../types';
@@ -13,6 +14,15 @@ export type RegistryBergamotModelProviderOptions = {
 	fetcher: Fetcher;
 	downloadTimeout?: number;
 	fileDecoder?: IModelFileDecoder;
+
+	/**
+	 * Verifies SHA-256 integrity of every downloaded file (default: off). When on,
+	 * files without a valid `expectedSha256Hash` throw; environments without
+	 * `crypto.subtle` log a warning and skip verification for that download. Note:
+	 * some registries hash only their `model` part, so enabling this against such
+	 * registries fails until all parts carry hashes.
+	 */
+	verifyIntegrity?: boolean;
 };
 
 export interface IModelFileDecoder {
@@ -62,6 +72,7 @@ export class RegistryBergamotModelProvider implements IBergamotModelProvider {
 	private readonly fetcher: Fetcher;
 	private readonly downloadTimeout: number;
 	private readonly fileDecoder: IModelFileDecoder;
+	private readonly verifyIntegrity: boolean;
 
 	private registryPromise: Promise<RegistryTranslationModel[]> | null = null;
 	private readonly inFlightDownloads = new Map<string, Promise<ModelBuffers>>();
@@ -71,6 +82,7 @@ export class RegistryBergamotModelProvider implements IBergamotModelProvider {
 		this.fetcher = options.fetcher;
 		this.downloadTimeout = options.downloadTimeout ?? 60_000;
 		this.fileDecoder = options.fileDecoder ?? new BrowserModelFileDecoder();
+		this.verifyIntegrity = options.verifyIntegrity ?? false;
 	}
 
 	public async getAvailableModels(): Promise<LanguagesDirection[]> {
@@ -188,6 +200,19 @@ export class RegistryBergamotModelProvider implements IBergamotModelProvider {
 		file: RegistryModelFileReference,
 		direction: LanguagesDirection,
 	): Promise<ArrayBuffer> {
+		const decoded = await this.downloadDecodedFile(file, direction);
+
+		// Integrity runs outside the fetch wrapper so corruption failures are never
+		// mislabeled as network errors.
+		await this.verifyDownloadedFile(file, decoded);
+
+		return decoded;
+	}
+
+	private async downloadDecodedFile(
+		file: RegistryModelFileReference,
+		direction: LanguagesDirection,
+	): Promise<ArrayBuffer> {
 		const controller = new AbortController();
 
 		const timeout =
@@ -218,6 +243,50 @@ export class RegistryBergamotModelProvider implements IBergamotModelProvider {
 			if (timeout !== null) {
 				clearTimeout(timeout);
 			}
+		}
+	}
+
+	/**
+	 * Enforced checks when `verifyIntegrity` is on: every file must carry a valid
+	 * `expectedSha256Hash` matching its digest. Missing `crypto.subtle` means
+	 * enforcement cannot run: warn and pass the buffer through untouched.
+	 */
+	private async verifyDownloadedFile(
+		file: RegistryModelFileReference,
+		buffer: ArrayBuffer,
+	): Promise<void> {
+		if (!this.verifyIntegrity) {
+			return;
+		}
+
+		const actual = await sha256Hex(buffer);
+
+		if (actual === undefined) {
+			console.warn(
+				`Failed to verify integrity of ${file.url}: crypto.subtle is unavailable in this environment`,
+			);
+
+			return;
+		}
+
+		const expected = file.expectedSha256Hash;
+
+		if (expected === undefined) {
+			throw new Error(
+				`Integrity enforcement requires expectedSha256Hash, but '${file.url}' provides none`,
+			);
+		}
+
+		if (!/^[0-9a-f]{64}$/i.test(expected)) {
+			throw new Error(
+				`Corrupted integrity metadata for ${file.url}: '${expected}' is not a 64-character hex digest`,
+			);
+		}
+
+		if (actual !== expected.toLowerCase()) {
+			throw new Error(
+				`Integrity check failed for ${file.url}: expected ${expected.toLowerCase()}, got ${actual}`,
+			);
 		}
 	}
 }

@@ -1,7 +1,10 @@
 import type { Fetcher, FetcherRequestType } from '../../../../utils/fetcher/types';
 
 import { LegacyBergamotRegistryProvider } from './LegacyBergamotRegistryProvider';
-import { RegistryBergamotModelProvider } from './RegistryBergamotModelProvider';
+import {
+	RegistryBergamotModelProvider,
+	RegistryBergamotModelProviderOptions,
+} from './RegistryBergamotModelProvider';
 
 const REGISTRY_URL = 'https://registry.test/index.json';
 
@@ -43,9 +46,12 @@ const fileBodies: Record<string, string> = {
 	'vocab.trg.spm': 'TRG-VOCAB',
 	'vocab.enru.spm': 'ENRU-VOCAB',
 	'qe.tanh': 'QUALITY-MODEL',
+	'model.bin': 'abc',
+	'lex.bin': 'abc',
+	'vocab.spm': 'abc',
 };
 
-const createMockFetcher = (): Fetcher =>
+const createMockFetcher = (fixture: Record<string, unknown> = registryFixture): Fetcher =>
 	(async (url: string, options: { responseType: FetcherRequestType }) => {
 		if (options.responseType === 'json') {
 			return {
@@ -53,7 +59,7 @@ const createMockFetcher = (): Fetcher =>
 				ok: true,
 				status: 200,
 				statusText: 'OK',
-				data: registryFixture,
+				data: fixture,
 			};
 		}
 
@@ -79,15 +85,19 @@ const createMockFetcher = (): Fetcher =>
 		};
 	}) as unknown as Fetcher;
 
-const createProvider = (): RegistryBergamotModelProvider =>
+const createProvider = (
+	fixture: Record<string, unknown> = registryFixture,
+	options: Partial<RegistryBergamotModelProviderOptions> = {},
+): RegistryBergamotModelProvider =>
 	new RegistryBergamotModelProvider({
 		registryProvider: new LegacyBergamotRegistryProvider({
 			registryUrl: REGISTRY_URL,
-			fetcher: createMockFetcher(),
+			fetcher: createMockFetcher(fixture),
 		}),
-		fetcher: createMockFetcher(),
+		fetcher: createMockFetcher(fixture),
 		// Timeouts are meaningless in synchronous mocks.
 		downloadTimeout: 0,
+		...options,
 	});
 
 describe('RegistryBergamotModelProvider', () => {
@@ -122,5 +132,101 @@ describe('RegistryBergamotModelProvider', () => {
 
 		expect(available).toContainEqual({ from: 'uk', to: 'en' });
 		expect(available).toContainEqual({ from: 'en', to: 'ru' });
+	});
+});
+
+// SHA-256 of the string 'abc' (published FIPS 180-4 vector), which every
+// integrity-fixture file below serves. Literal constants keep expectations
+// independent of the implementation under test.
+const ABC_DIGEST = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+
+const baseEntry = {
+	model: {
+		name: 'https://cdn.test/integrity/model.bin',
+		size: 3,
+		expectedSha256Hash: ABC_DIGEST,
+	},
+	lex: {
+		name: 'https://cdn.test/integrity/lex.bin',
+		size: 3,
+		expectedSha256Hash: ABC_DIGEST,
+	},
+	vocab: {
+		name: 'https://cdn.test/integrity/vocab.spm',
+		size: 3,
+		expectedSha256Hash: ABC_DIGEST,
+	},
+};
+
+const integrityFixture = { enru: baseEntry };
+
+// Same entry with exactly one deliberate defect each.
+const wrongHashFixture = {
+	enru: {
+		...baseEntry,
+		model: { ...baseEntry.model, expectedSha256Hash: 'f'.repeat(64) },
+	},
+};
+
+const missingHashFixture = {
+	enru: {
+		...baseEntry,
+		// Explicit undefined stands for a registry entry that provided no hash.
+		model: { ...baseEntry.model, expectedSha256Hash: undefined },
+	},
+};
+
+const malformedHashFixture = {
+	enru: {
+		...baseEntry,
+		model: { ...baseEntry.model, expectedSha256Hash: 'not-a-digest' },
+	},
+};
+
+const loadIntegrityModel = (fixture: Record<string, unknown>, verifyIntegrity = true) =>
+	createProvider(fixture, { verifyIntegrity }).getModel({ from: 'en', to: 'ru' });
+
+describe('RegistryBergamotModelProvider integrity verification', () => {
+	test('default-off ignores even deliberately wrong hashes', async () => {
+		await expect(loadIntegrityModel(wrongHashFixture, false)).resolves.toBeDefined();
+	});
+
+	test('accepts downloads whose digests match declared hashes', async () => {
+		await expect(loadIntegrityModel(integrityFixture)).resolves.toBeDefined();
+	});
+
+	test('rejects a digest mismatch with an explanatory error', async () => {
+		await expect(loadIntegrityModel(wrongHashFixture)).rejects.toThrow(
+			/Integrity check failed for https:\/\/cdn\.test\/integrity\/model\.bin/,
+		);
+	});
+
+	test('requires the hash field when enforcement is on', async () => {
+		await expect(loadIntegrityModel(missingHashFixture)).rejects.toThrow(
+			/provides none/,
+		);
+	});
+
+	test('rejects malformed hash metadata', async () => {
+		await expect(loadIntegrityModel(malformedHashFixture)).rejects.toThrow(
+			/not a 64-character hex digest/,
+		);
+	});
+
+	test('warns and degrades when crypto.subtle is unavailable', async () => {
+		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+		vi.stubGlobal('crypto', undefined);
+
+		try {
+			await expect(loadIntegrityModel(wrongHashFixture)).resolves.toBeDefined();
+
+			expect(warnSpy).toHaveBeenCalledWith(
+				expect.stringContaining('crypto.subtle is unavailable'),
+			);
+		} finally {
+			warnSpy.mockRestore();
+			vi.unstubAllGlobals();
+		}
 	});
 });
