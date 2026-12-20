@@ -6,6 +6,7 @@ import type {
 } from '@anylang/bergamot-wasm';
 
 import { LanguagesDirection, ModelBuffers } from '../types';
+import { buildMarianConfig } from './modelConfig';
 import {
 	BergamotEngineOptions,
 	BergamotTranslateRequest,
@@ -45,10 +46,6 @@ export class BergamotEngine implements IBergamotEngine {
 	): Promise<void> {
 		const wasmModule = this.getInitializedModule();
 
-		const uniqueVocabs = buffers.vocabs.filter(
-			(vocab, index, vocabs) => !vocabs.slice(0, index).includes(vocab),
-		);
-
 		const modelMemory = this.prepareAlignedMemoryFromBuffer(buffers.model, 256);
 		const shortlistMemory = this.prepareAlignedMemoryFromBuffer(
 			buffers.shortlist,
@@ -57,7 +54,9 @@ export class BergamotEngine implements IBergamotEngine {
 		const qualityModel = buffers.qualityModel
 			? this.prepareAlignedMemoryFromBuffer(buffers.qualityModel, 64)
 			: null;
-		const vocabMemory = uniqueVocabs.map((vocab) =>
+		// Vocab count and multiplicity are decided upstream by registry providers
+		// (part names); buffers pass through to WASM unchanged.
+		const vocabMemory = buffers.vocabs.map((vocab) =>
 			this.prepareAlignedMemoryFromBuffer(vocab, 64),
 		);
 
@@ -66,35 +65,7 @@ export class BergamotEngine implements IBergamotEngine {
 			vocabs.push_back(vocab);
 		});
 
-		const modelConfig = YAML.parse(`
-			beam-size: 1
-			normalize: 1.0
-			word-penalty: 0
-			cpu-threads: 0
-			gemm-precision: int8shiftAlphaAll
-			skip-cost: true
-		`);
-
-		if (buffers.config) {
-			Object.assign(modelConfig, buffers.config);
-		}
-
-		if (modelConfig['gemm-precision'] === 'int8') {
-			modelConfig['gemm-precision'] = 'int8shiftAll';
-		}
-
-		Object.assign(
-			modelConfig,
-			YAML.parse(`
-				alignment: soft
-				quiet: true
-				quiet-translation: true
-				max-length-break: 128
-				mini-batch-words: 1024
-				workspace: 128
-				max-length-factor: 2.0
-			`),
-		);
+		const modelConfig = buildMarianConfig(buffers);
 
 		const key = JSON.stringify({ from, to });
 
