@@ -158,37 +158,45 @@ export class BergamotEngine implements IBergamotEngine {
 			options.push_back({ alignment: false, html, qualityScores });
 		});
 
-		const translationModels = models.map(({ from, to }) => {
-			const key = JSON.stringify({ from, to });
-			const model = this.models.get(key);
-			if (!model) {
-				throw new Error(`Translation model "${from}->${to}" is not loaded`);
-			}
-			return model;
-		});
+		let responses: ReturnType<BergamotBlockingService['translate']> | null = null;
 
-		const responses =
-			translationModels.length > 1
-				? service.translateViaPivoting(
-						translationModels[0],
-						translationModels[1],
-						input,
-						options,
-					)
-				: service.translate(translationModels[0], input, options);
+		try {
+			const translationModels = models.map(({ from, to }) => {
+				const key = JSON.stringify({ from, to });
+				const model = this.models.get(key);
+				if (!model) {
+					throw new Error(`Translation model "${from}->${to}" is not loaded`);
+				}
+				return model;
+			});
 
-		input.delete();
-		options.delete();
+			const vectorResponse =
+				translationModels.length > 1
+					? service.translateViaPivoting(
+							translationModels[0],
+							translationModels[1],
+							input,
+							options,
+						)
+					: service.translate(translationModels[0], input, options);
 
-		const translations = texts.map((_, i) => ({
-			target: {
-				text: responses.get(i).getTranslatedText(),
-			},
-		}));
+			// Held in outer scope so the finally block can release it on any path.
+			responses = vectorResponse;
 
-		responses.delete();
+			const translations = texts.map((_, i) => ({
+				target: {
+					text: vectorResponse.get(i).getTranslatedText(),
+				},
+			}));
 
-		return Promise.resolve(translations);
+			return Promise.resolve(translations);
+		} finally {
+			// Single ownership point: every temporary vector is released exactly
+			// once, whether the call succeeds or throws midway.
+			input.delete();
+			options.delete();
+			responses?.delete();
+		}
 	}
 
 	public dispose(): Promise<void> {
