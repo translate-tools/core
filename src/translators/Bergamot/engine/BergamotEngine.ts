@@ -97,16 +97,24 @@ export class BergamotEngine implements IBergamotEngine {
 		);
 
 		const key = JSON.stringify({ from, to });
-		this.models.set(
-			key,
-			new wasmModule.TranslationModel(
-				YAML.stringify(modelConfig),
-				modelMemory,
-				shortlistMemory,
-				vocabs,
-				qualityModel,
-			),
+
+		const model = new wasmModule.TranslationModel(
+			YAML.stringify(modelConfig),
+			modelMemory,
+			shortlistMemory,
+			vocabs,
+			qualityModel,
 		);
+
+		// Construct first so a failed creation leaves the previous model intact;
+		// then free the replaced handle — Map.set would otherwise leak it silently.
+		const previous = this.models.get(key);
+
+		if (previous) {
+			previous.delete();
+		}
+
+		this.models.set(key, model);
 
 		return Promise.resolve();
 	}
@@ -127,6 +135,16 @@ export class BergamotEngine implements IBergamotEngine {
 		models,
 		texts,
 	}: BergamotTranslateRequest): Promise<BergamotTranslateResult[]> {
+		// Rejecting (rather than throwing synchronously) preserves the promise
+		// contract; extra legs beyond two models were previously dropped silently.
+		if (models.length > 2) {
+			return Promise.reject(
+				new Error(
+					'At most two translation models are supported: direct or single pivot',
+				),
+			);
+		}
+
 		const wasmModule = this.getInitializedModule();
 		const service = this.getInitializedService();
 
