@@ -4,11 +4,14 @@ import path from 'node:path';
 import { basicFetcher } from '../../../utils/fetcher/basicFetcher';
 
 import {
+	DEFAULT_MOZILLA_REGISTRY_URL,
+	MozillaBergamotRegistryProvider,
+} from '../model/registry/MozillaBergamotRegistryProvider';
+import {
 	BergamotEngine,
 	BergamotModelRouter,
 	BergamotTranslator,
 	CachedBergamotModelProvider,
-	DEFAULT_BERGAMOT_REGISTRY_URL,
 	FileSystemModelStorage,
 	RegistryBergamotModelProvider,
 	StorageBergamotModelProvider,
@@ -47,11 +50,17 @@ export const createCachedTestBergamotTranslator = (
 	cacheDir: string = findBergamotTestCacheDir(),
 ) => {
 	const storage = new FileSystemModelStorage(cacheDir);
-	const registryProvider = new RegistryBergamotModelProvider({
-		registryUrl: DEFAULT_BERGAMOT_REGISTRY_URL,
+
+	const registryProvider = new MozillaBergamotRegistryProvider(basicFetcher, {
+		registryUrl: DEFAULT_MOZILLA_REGISTRY_URL,
+		architecturePriority: ['base', 'base-memory', 'tiny'],
+	});
+
+	const modelProvider0 = new RegistryBergamotModelProvider({
+		registryProvider,
 		fetcher: basicFetcher,
 	});
-	const modelProvider = new CachedBergamotModelProvider(registryProvider, storage);
+	const modelProvider = new CachedBergamotModelProvider(modelProvider0, storage);
 	const router = new BergamotModelRouter({ pivotLanguage: 'en' });
 	const engine = new BergamotEngine();
 

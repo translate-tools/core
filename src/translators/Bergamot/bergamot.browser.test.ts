@@ -7,19 +7,26 @@ import {
 	BergamotModelRouter,
 	BergamotTranslator,
 	CachedBergamotModelProvider,
-	DEFAULT_BERGAMOT_REGISTRY_URL,
 	MemoryModelStorage,
 	RegistryBergamotModelProvider,
 	WorkerBergamotEngine,
 } from '.';
+import {
+	DEFAULT_MOZILLA_REGISTRY_URL,
+	MozillaBergamotRegistryProvider,
+} from './model/registry/MozillaBergamotRegistryProvider';
 
 const createBrowserModelProvider = () => {
 	const storage = new MemoryModelStorage();
-	const registryProvider = new RegistryBergamotModelProvider({
-		registryUrl: DEFAULT_BERGAMOT_REGISTRY_URL,
+	const registryProvider = new MozillaBergamotRegistryProvider(basicFetcher, {
+		registryUrl: DEFAULT_MOZILLA_REGISTRY_URL,
+		architecturePriority: ['base', 'base-memory', 'tiny'],
+	});
+	const modelProvider = new RegistryBergamotModelProvider({
+		registryProvider,
 		fetcher: basicFetcher,
 	});
-	return new CachedBergamotModelProvider(registryProvider, storage);
+	return new CachedBergamotModelProvider(modelProvider, storage);
 };
 
 describe('BergamotTranslator (Browser)', () => {
@@ -77,6 +84,7 @@ describe('BergamotTranslator (Browser)', () => {
 				'en',
 				'ru',
 			);
+
 			expect(batch).toHaveLength(2);
 			expect(batch[0]?.toLowerCase()).toMatch(/привет|здравствуй|мир/);
 			expect(batch[1]?.toLowerCase()).toMatch(/доброе|утро/);

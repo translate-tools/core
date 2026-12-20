@@ -11,10 +11,9 @@ import {
 } from './model/BergamotModelRouter';
 import { CachedBergamotModelProvider } from './model/CachedBergamotModelProvider';
 import {
-	DEFAULT_BERGAMOT_REGISTRY_URL,
 	RegistryBergamotModelProvider,
 	RegistryBergamotModelProviderOptions,
-} from './model/RegistryBergamotModelProvider';
+} from './model/registry/RegistryBergamotModelProvider';
 import { FileSystemModelStorage } from './model/storage/FileSystemModelStorage';
 import { MemoryModelStorage } from './model/storage/MemoryModelStorage';
 import { StorageBergamotModelProvider } from './model/StorageBergamotModelProvider';
@@ -68,7 +67,6 @@ export {
 	BergamotEngine,
 	BergamotModelRouter,
 	CachedBergamotModelProvider,
-	DEFAULT_BERGAMOT_REGISTRY_URL,
 	FileSystemModelStorage,
 	MemoryModelStorage,
 	RegistryBergamotModelProvider,
