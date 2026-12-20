@@ -4,10 +4,9 @@
 name: Node.js CI
 
 on:
+  push:
   pull_request:
-    types: [opened, synchronize, reopened]
-  pull_request_review:
-    types: [submitted]
+    branches: ["master"]
   schedule:
     - cron: "29 9 * * *"
 
