@@ -79,4 +79,31 @@ describe('BergamotEngine resource-safety regressions', () => {
 			await engine.dispose();
 		}
 	}, 120_000);
+
+	test('Resolves with an empty result for an empty text batch', async () => {
+		const { engine, modelProvider } = createCachedTestBergamotTranslator();
+
+		try {
+			await engine.initialize();
+
+			const direction = { from: 'en', to: 'ru' };
+
+			await engine.loadTranslationModel(
+				direction,
+				await modelProvider.getModel(direction),
+			);
+
+			// An empty batch is a legal request shape (the interface puts no
+			// minimum on texts), so the engine must resolve with an empty result
+			// instead of aborting inside WASM on empty input vectors.
+			const results = await engine.translate({
+				models: [direction],
+				texts: [],
+			});
+
+			expect(results).toEqual([]);
+		} finally {
+			await engine.dispose();
+		}
+	}, 120_000);
 });
