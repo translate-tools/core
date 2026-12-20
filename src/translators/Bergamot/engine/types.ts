@@ -7,11 +7,6 @@ export type BergamotEngineOptions = {
 	cacheSize?: number;
 
 	/**
-	 * Use Firefox Nightly's native mozIntGemm module if available.
-	 */
-	useNativeIntGemm?: boolean;
-
-	/**
 	 * Pre-loaded WASM binary bytes. Useful in custom bundlers or environments
 	 * where fetching/reading the `.wasm` file is handled externally.
 	 */
