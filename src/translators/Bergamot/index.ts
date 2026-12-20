@@ -1,29 +1,29 @@
 import { BaseTranslator, TranslatorOptions } from '../BaseTranslator';
-import { BergamotEngine } from './src/engine/BergamotEngine';
-import { BergamotEngineOptions, IBergamotEngine } from './src/engine/types';
+import { BergamotEngine } from './engine/BergamotEngine';
+import { BergamotEngineOptions, IBergamotEngine } from './engine/types';
 import {
 	WorkerBergamotEngine,
 	WorkerBergamotEngineOptions,
-} from './src/engine/worker/WorkerBergamotEngine';
+} from './engine/worker/WorkerBergamotEngine';
 import {
 	BergamotModelRouter,
 	BergamotModelRouterOptions,
-} from './src/model/BergamotModelRouter';
-import { CachedBergamotModelProvider } from './src/model/CachedBergamotModelProvider';
+} from './model/BergamotModelRouter';
+import { CachedBergamotModelProvider } from './model/CachedBergamotModelProvider';
 import {
 	DEFAULT_BERGAMOT_REGISTRY_URL,
 	RegistryBergamotModelProvider,
 	RegistryBergamotModelProviderOptions,
-} from './src/model/RegistryBergamotModelProvider';
-import { FileSystemModelStorage } from './src/model/storage/FileSystemModelStorage';
-import { MemoryModelStorage } from './src/model/storage/MemoryModelStorage';
-import { StorageBergamotModelProvider } from './src/model/StorageBergamotModelProvider';
+} from './model/RegistryBergamotModelProvider';
+import { FileSystemModelStorage } from './model/storage/FileSystemModelStorage';
+import { MemoryModelStorage } from './model/storage/MemoryModelStorage';
+import { StorageBergamotModelProvider } from './model/StorageBergamotModelProvider';
 import {
 	IBergamotModelProvider,
 	IBergamotModelRouter,
 	IBergamotModelStorage,
-} from './src/model/types';
-import { LanguagesDirection, ModelBuffers, ModelConfig } from './src/types';
+} from './model/types';
+import { LanguagesDirection, ModelBuffers, ModelConfig } from './types';
 
 export type BergamotTranslatorOptions = {
 	/**

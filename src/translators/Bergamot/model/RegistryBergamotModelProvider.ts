@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { Fetcher } from '../../../../utils/fetcher/types';
+import { Fetcher } from '../../../utils/fetcher/types';
 
 import {
 	LanguagesDirection,

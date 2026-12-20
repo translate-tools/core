@@ -49,7 +49,7 @@ describe('BergamotTranslator (Browser)', () => {
 		const createWorkerSpy = vi.fn(
 			() =>
 				new Worker(
-					new URL('./src/engine/worker/bergamot.worker.ts', import.meta.url),
+					new URL('./engine/worker/bergamot.worker.ts', import.meta.url),
 					{ type: 'module' },
 				),
 		);
