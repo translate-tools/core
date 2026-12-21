@@ -26,6 +26,11 @@ inside an options object.
 Prettier is the sole formatting authority (`.prettierrc`). Never hand-wrap
 or hand-fix style — run `npm run prettify` or use the editor formatter.
 
+# Documentation
+
+- Every package, project, or tool you mention gets a link (npm, GitHub, or registry URL).
+- Claims about third-party projects (abandonment, versions, contents) must be backed by fetched evidence (registry data, manifests), never from memory.
+
 # Memory maintenance
 
 At the end of every task, and whenever the user states or corrects a
