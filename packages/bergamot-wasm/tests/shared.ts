@@ -1,6 +1,8 @@
 // Setup shared by the Bergamot WASM API contract tests: resource bootstrapping
 // only. Targets the built artifacts in packages/bergamot-wasm/build — the
-// files the docker recipe publishes — not the installed npm copy.
+// files the docker recipe publishes — not the installed npm copy. Vitest
+// collection skips the whole suite until those artifacts exist (see
+// vitest.config.mts).
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -12,7 +14,7 @@ import createBergamotModule, {
 	type BergamotBlockingService,
 	type BergamotEmscriptenModule,
 	type BergamotWasmTranslationModel,
-} from './build/bergamot-translator-worker.js';
+} from '../build/bergamot-translator-worker.js';
 
 // Local structural mirrors — nothing is imported from outside this package.
 export type BergamotDirection = { from: string; to: string };
@@ -24,9 +26,10 @@ export type ModelBuffers = {
 	qualityModel: Uint8Array | null;
 };
 
-export const WORKER_WASM_PATH = fileURLToPath(
-	new URL('./build/bergamot-translator-worker.wasm', import.meta.url),
-);
+export const BUILD_DIR = fileURLToPath(new URL('../build/', import.meta.url));
+export const WORKER_WASM_PATH = join(BUILD_DIR, 'bergamot-translator-worker.wasm');
+export const WORKER_GLUE_PATH = join(BUILD_DIR, 'bergamot-translator-worker.js');
+export const WORKER_CJS_PATH = join(BUILD_DIR, 'bergamot-translator-worker.cjs');
 
 export const readWasmBytes = (): Promise<Uint8Array> => readFile(WORKER_WASM_PATH);
 
@@ -37,7 +40,7 @@ export const readWasmBytes = (): Promise<Uint8Array> => readFile(WORKER_WASM_PAT
 const REGISTRY_URL =
 	'https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/db/models.json';
 
-const CACHE_DIR = fileURLToPath(new URL('./.cache/', import.meta.url));
+const CACHE_DIR = fileURLToPath(new URL('../.cache/', import.meta.url));
 
 type RegistryFile = { path: string };
 type RegistryModel = {

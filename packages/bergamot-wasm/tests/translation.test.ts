@@ -1,23 +1,10 @@
-/**
- * Contract tests for the declared public API of the Bergamot WASM build
- * (packages/bergamot-wasm/build — the artifacts the docker recipe publishes):
- * each test is a standalone usage example and a regression guard.
- */
-
-import { statSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
-
-import createBergamotModule, {
-	type BergamotEmscriptenModule,
-	type BergamotResponseOptions,
-} from './build/bergamot-translator-worker.js';
+import createBergamotModule from '../build/bergamot-translator-worker.js';
 
 import {
 	CYRILLIC,
-	EN_RU,
 	cloneBuffers,
 	disposeShared,
+	EN_RU,
 	getModelBuffers,
 	loadRawModel,
 	MARIAN_CONFIG_YAML,
@@ -25,149 +12,10 @@ import {
 	RU_EN,
 	sharedResources,
 	TIMEOUT_MODEL_BOOT_MS,
-	TIMEOUT_MODULE_INSTANTIATION_MS,
 	TIMEOUT_PIVOT_MODELS_MS,
-	WORKER_WASM_PATH,
-} from './bergamotWasmShared.js';
-
-const requireFromHere = createRequire(import.meta.url);
+} from './shared.js';
 
 afterAll(disposeShared);
-
-describe('build artifacts', () => {
-	test('CJS glue exposes the factory function', () => {
-		const cjsGluePath = fileURLToPath(
-			new URL(
-				'./build/bergamot-translator-worker.cjs',
-				import.meta.url,
-			),
-		);
-		const factory: unknown = requireFromHere(cjsGluePath);
-
-		expect(typeof factory).toBe('function');
-	});
-
-	// A fresh clone without built artifacts fails loudly here; rebuild with:
-	// make -C packages/bergamot-wasm build
-	test('the shipped WASM binary exists and is non-empty', () => {
-		const declaredSize: unknown = statSync(WORKER_WASM_PATH).size;
-
-		expect(typeof declaredSize).toBe('number');
-		expect(declaredSize as number).toBeGreaterThan(0);
-	});
-});
-
-describe('module initialization', () => {
-	test('awaits the factory and exposes every binding constructor', async () => {
-		const { wasm } = await sharedResources();
-
-		for (const bindingName of [
-			'AlignedMemory',
-			'AlignedMemoryList',
-			'BlockingService',
-			'TranslationModel',
-			'VectorResponseOptions',
-			'VectorString',
-		]) {
-			expect(typeof wasm[bindingName]).toBe('function');
-		}
-	}, TIMEOUT_MODEL_BOOT_MS);
-
-	test('accepts wasmBinary, locateFile and print configuration', async () => {
-		const consultedPaths: string[] = [];
-		const wasm = await createBergamotModule({
-			wasmBinary: await readWasmBytes(),
-			// The glue consults locateFile at startup even with wasmBinary set;
-			// the bytes themselves are never read from the located path.
-			locateFile: (path: string) => {
-				consultedPaths.push(path);
-				return path;
-			},
-			print: () => { },
-			printErr: () => { },
-		});
-
-		expect(consultedPaths.some((path) => path.endsWith('.wasm'))).toBe(true);
-		expect(typeof wasm['print']).toBe('function');
-		expect(typeof wasm['printErr']).toBe('function');
-
-		const input = new wasm.VectorString();
-		onTestFinished(() => input.delete());
-		input.push_back('ping');
-
-		expect(input.size()).toBe(1);
-	}, TIMEOUT_MODULE_INSTANTIATION_MS);
-});
-
-describe('API mechanics', () => {
-	test('AlignedMemory writes through its view and honors alignment', async () => {
-		const { wasm } = await sharedResources();
-
-		const memory = new wasm.AlignedMemory(16, 256);
-		onTestFinished(() => memory.delete());
-
-		expect(memory.size()).toBe(16);
-
-		// getByteArrayView() is a typed-array instance over the WASM heap.
-		const view = memory.getByteArrayView() as unknown as Int8Array;
-		view.set(Int8Array.from([1, 2, 3, 4]), 4);
-
-		expect(Array.from(view.subarray(4, 8))).toEqual([1, 2, 3, 4]);
-		expect(view.byteOffset % 256).toBe(0);
-	}, TIMEOUT_MODEL_BOOT_MS);
-
-	test('vector containers count pushes', async () => {
-		const { wasm } = await sharedResources();
-
-		const list = new wasm.AlignedMemoryList();
-		const memory = new wasm.AlignedMemory(4, 64);
-		list.push_back(memory);
-		expect(list.size()).toBe(1);
-
-		const input = new wasm.VectorString();
-		input.push_back('Hello world');
-		expect(input.size()).toBe(1);
-
-		const options = new wasm.VectorResponseOptions();
-		options.push_back({ alignment: false, html: false, qualityScores: false });
-		expect(options.size()).toBe(1);
-
-		onTestFinished(() => {
-			memory.delete();
-			list.delete();
-			input.delete();
-			options.delete();
-		});
-	}, TIMEOUT_MODEL_BOOT_MS);
-
-	test('ResponseOptions missing a registered key throws', async () => {
-		const { wasm } = await sharedResources();
-
-		const options = new wasm.VectorResponseOptions();
-		onTestFinished(() => options.delete());
-
-		// Every registered key is mandatory at runtime despite the optional
-		// marker in the declarations [S5].
-		const partials: BergamotResponseOptions[] = [
-			{ alignment: false, html: false },
-			{ html: false, qualityScores: false } as BergamotResponseOptions,
-			{ alignment: false, qualityScores: false } as BergamotResponseOptions,
-		];
-
-		partials.forEach((partial) => {
-			expect(() => options.push_back(partial)).toThrow(/missing field/i);
-		});
-		expect(options.size()).toBe(0);
-	}, TIMEOUT_MODEL_BOOT_MS);
-});
-
-describe('TranslationModel error paths', () => {
-	test('malformed configYaml throws during construction', async () => {
-		const { wasm, buffers } = await sharedResources();
-
-		expect(() => loadRawModel(wasm, cloneBuffers(buffers), 'beam-size: [\nnormalize: ]]\n')).toThrow();
-	}, TIMEOUT_MODEL_BOOT_MS);
-});
 
 describe('translation pipeline (en->ru)', () => {
 	// End-to-end README flow: buffers -> aligned memory -> model -> service ->
@@ -384,38 +232,4 @@ describe('chaining and resource hygiene', () => {
 
 		expect(probeResponses.get(0).getTranslatedText()).toMatch(CYRILLIC);
 	}, TIMEOUT_MODEL_BOOT_MS);
-});
-
-describe('loader seams', () => {
-	// Last in file: an abort here would poison earlier results. Strict — any
-	// deviation fails loudly.
-	test('instantiateWasm replaces instantiation via the instance/module callback', async () => {
-		const wasmBytes = await readWasmBytes();
-
-		// The glue passes receiveInstance over directly and expects the
-		// WebAssembly.Instance object (it reads instance.exports itself).
-		const wasm = await new Promise<BergamotEmscriptenModule>((resolveFactory, rejectFactory) => {
-			void createBergamotModule({
-				instantiateWasm: (imports, successCallback) => {
-					void WebAssembly.instantiate(wasmBytes, imports).then(
-						(result) => {
-							try {
-								successCallback(result.instance, result.module);
-							} catch (callbackError) {
-								rejectFactory(callbackError);
-							}
-						},
-						rejectFactory,
-					);
-					return {};
-				},
-			}).then(resolveFactory, rejectFactory);
-		});
-
-		const input = new wasm.VectorString();
-		onTestFinished(() => input.delete());
-		input.push_back('ping');
-
-		expect(input.size()).toBe(1);
-	}, TIMEOUT_MODULE_INSTANTIATION_MS);
 });
