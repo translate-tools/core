@@ -1,5 +1,3 @@
-# @anylang/bergamot-wasm
-
 WebAssembly build of the Bergamot machine translation engine with modern TypeScript bindings. The package ships three things and nothing else: the compiled `.wasm` binary, Emscripten JS glue (ESM + CJS), and type declarations. It runs in Node.js, in browsers, and in web workers.
 
 [Bergamot](https://github.com/browsermt/bergamot-translator) is Mozilla's offline neural machine translation engine, built on top of Marian. Translation happens on your device: no API keys, no rate limits, no data leaving your machine. The tradeoff is that you manage the engine and the model files yourself.
@@ -10,7 +8,7 @@ The official [@browsermt/bergamot-translator](https://www.npmjs.com/package/@bro
 
 We took the opposite route. This package is a primitive: the engine binary, the glue, and the types. No registry client, no storage, no translator classes. Download models from wherever you like, keep them wherever you like, and build whatever API you need on top. [anylang](https://www.npmjs.com/package/anylang) is an example of such a wrapper, a higher-order library that gives you a beautiful ready-made translation API over Bergamot, free web translators, and LLMs.
 
-We want to stop this hell. We publish the naked WASM engine with bindings for any platform, ready to use, and we keep it that way. You shouldn't have to fork a C++ build, patch a makefile, or dig an abandoned package out of the ground just to translate text on your own device. You won't have to do that anymore.
+We publish the naked WASM engine with bindings for any platform, ready to use, and we keep it that way. You shouldn't have to fork a C++ build, patch a makefile, or dig an abandoned package out of the ground just to translate text on your own device. You won't have to do that anymore.
 
 ## Installation
 
