@@ -1,0 +1,44 @@
+# Commands & tooling
+
+- Never run shell commands; the user runs all verification.
+- Never read `node_modules`; use public types, docs, and first-party code.
+- Definition of done (in order): `npm run lint` (tsc --noEmit + prettier
+  check + eslint, zero warnings) -> `npx vitest run` (node + browser
+  projects) -> `npm run build` (verify worker chunks land in `dist/` and
+  `dist/esm/`) -> `npm run test:package` (rebuilds, packs, publint, then
+  Docker clean-room smoke — 5 cases).
+- When presenting changes, attach the relevant verification subset and
+  what to check; never declare done without it.
+
+# API design principle
+
+Injectable for everything, optional for the obvious, required for the
+contextual. Applies to every new translator, engine, provider, and adapter.
+
+# Signature convention
+
+Required dependencies are positional constructor arguments; optional
+configuration lives in an options bag. A required dependency never hides
+inside an options object.
+
+# Formatting
+
+Prettier is the sole formatting authority (`.prettierrc`). Never hand-wrap
+or hand-fix style — run `npm run prettify` or use the editor formatter.
+
+# Memory maintenance
+
+At the end of every task, and whenever the user states or corrects a
+constraint, check whether it is a durable rule: cross-task, general, not
+already captured in code/config/docs, and true of the repo as it stands
+(never intentions). If it qualifies, record it:
+
+- Repo-wide -> this file; area-specific -> that area's conditional rules
+  file (`paths:` frontmatter).
+- Merge and dedupe on append; rewrite rather than pile up.
+- Never record task state, unlanded designs, machine/editor observations,
+  or one-off specifics. When in doubt, leave it out.
+- Fix or delete rules that stop matching reality, in the same task.
+- Keep this file under ~100 lines; it is injected into every task.
+- List memory edits separately from code changes so the user can reject
+  them.
