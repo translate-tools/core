@@ -3,16 +3,22 @@ const {
 	BergamotEngine,
 	BergamotModelRouter,
 	BergamotTranslator,
-	DEFAULT_BERGAMOT_REGISTRY_URL,
 	RegistryBergamotModelProvider,
 } = require('anylang/translators/Bergamot');
+const {
+	DEFAULT_BERGAMOT_REGISTRY_URL,
+	LegacyBergamotRegistryProvider,
+} = require('anylang/translators/Bergamot/model/registry/LegacyBergamotRegistryProvider');
 const { basicFetcher } = require('anylang/utils/fetcher/basicFetcher');
 
 async function main() {
 	const translator = new BergamotTranslator({
 		engine: new BergamotEngine(),
 		modelProvider: new RegistryBergamotModelProvider({
-			registryUrl: DEFAULT_BERGAMOT_REGISTRY_URL,
+			registryProvider: new LegacyBergamotRegistryProvider({
+				registryUrl: DEFAULT_BERGAMOT_REGISTRY_URL,
+				fetcher: basicFetcher,
+			}),
 			fetcher: basicFetcher,
 		}),
 		router: new BergamotModelRouter({ pivotLanguage: 'en' }),
