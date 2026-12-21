@@ -9,8 +9,8 @@ import {
 	CachedBergamotModelProvider,
 	MemoryModelStorage,
 	RegistryBergamotModelProvider,
-	WorkerBergamotEngine,
 } from '.';
+import { WorkerBergamotEngine } from './browser';
 import {
 	DEFAULT_MOZILLA_REGISTRY_URL,
 	MozillaBergamotRegistryProvider,

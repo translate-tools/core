@@ -1,8 +1,12 @@
+import { basicFetcher } from '../../../../utils/fetcher/basicFetcher';
 import { Fetcher } from '../../../../utils/fetcher/types';
 import { sha256Hex } from '../../../../utils/hash';
 import { LanguagesDirection, ModelBuffers, ModelConfig } from '../../types';
 
 import { IBergamotModelProvider } from '../types';
+import { AggregatedBergamotRegistryProvider } from './AggregatedBergamotRegistryProvider';
+import { LegacyBergamotRegistryProvider } from './LegacyBergamotRegistryProvider';
+import { MozillaBergamotRegistryProvider } from './MozillaBergamotRegistryProvider';
 import {
 	IBergamotRegistryProvider,
 	RegistryModelFileReference,
@@ -10,8 +14,16 @@ import {
 } from './types';
 
 export type RegistryBergamotModelProviderOptions = {
-	registryProvider: IBergamotRegistryProvider;
-	fetcher: Fetcher;
+	/**
+	 * Registry source supplying available models. Defaults to an aggregated
+	 * view of the Mozilla and Legacy registries (Mozilla first; a failing
+	 * contributor is skipped with a warning).
+	 */
+	registryProvider?: IBergamotRegistryProvider;
+
+	/** Fetcher for registry and model downloads. Defaults to `basicFetcher`. */
+	fetcher?: Fetcher;
+
 	downloadTimeout?: number;
 	fileDecoder?: IModelFileDecoder;
 
@@ -77,9 +89,16 @@ export class RegistryBergamotModelProvider implements IBergamotModelProvider {
 	private registryPromise: Promise<RegistryTranslationModel[]> | null = null;
 	private readonly inFlightDownloads = new Map<string, Promise<ModelBuffers>>();
 
-	constructor(options: RegistryBergamotModelProviderOptions) {
-		this.registryProvider = options.registryProvider;
-		this.fetcher = options.fetcher;
+	constructor(options: RegistryBergamotModelProviderOptions = {}) {
+		this.registryProvider =
+			options.registryProvider ??
+			new AggregatedBergamotRegistryProvider({
+				registries: [
+					new MozillaBergamotRegistryProvider(),
+					new LegacyBergamotRegistryProvider(),
+				],
+			});
+		this.fetcher = options.fetcher ?? basicFetcher;
 		this.downloadTimeout = options.downloadTimeout ?? 60_000;
 		this.fileDecoder = options.fileDecoder ?? new BrowserModelFileDecoder();
 		this.verifyIntegrity = options.verifyIntegrity ?? false;

@@ -3,10 +3,11 @@ import { IBergamotModelRouter } from './types';
 
 export type BergamotModelRouterOptions = {
 	/**
-	 * Intermediate language used to pivot when no direct model exists
-	 * (for example `'en'`). Pass `null` to disable pivoting and allow only direct models.
+	 * Intermediate language used to pivot when no direct model exists.
+	 * Defaults to `'en'`. Pass `null` to disable pivoting and allow only
+	 * direct models.
 	 */
-	pivotLanguage: string | null;
+	pivotLanguage?: string | null;
 };
 
 /**
@@ -16,8 +17,10 @@ export type BergamotModelRouterOptions = {
 export class BergamotModelRouter implements IBergamotModelRouter {
 	private readonly pivotLanguage: string | null;
 
-	constructor(options: BergamotModelRouterOptions) {
-		this.pivotLanguage = options.pivotLanguage;
+	constructor(options: BergamotModelRouterOptions = {}) {
+		// `null` is meaningful (pivoting disabled) — only `undefined` falls back.
+		this.pivotLanguage =
+			options.pivotLanguage === undefined ? 'en' : options.pivotLanguage;
 	}
 
 	public findRoute(

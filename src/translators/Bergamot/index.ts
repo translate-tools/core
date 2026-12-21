@@ -2,14 +2,24 @@ import { BaseTranslator, TranslatorOptions } from '../BaseTranslator';
 import { BergamotEngine } from './engine/BergamotEngine';
 import { BergamotEngineOptions, IBergamotEngine } from './engine/types';
 import {
-	WorkerBergamotEngine,
-	WorkerBergamotEngineOptions,
-} from './engine/worker/WorkerBergamotEngine';
-import {
 	BergamotModelRouter,
 	BergamotModelRouterOptions,
 } from './model/BergamotModelRouter';
 import { CachedBergamotModelProvider } from './model/CachedBergamotModelProvider';
+import {
+	AggregatedBergamotRegistryProvider,
+	AggregatedBergamotRegistryProviderOptions,
+} from './model/registry/AggregatedBergamotRegistryProvider';
+import {
+	DEFAULT_BERGAMOT_REGISTRY_URL,
+	LegacyBergamotRegistryProvider,
+	LegacyBergamotRegistryProviderOptions,
+} from './model/registry/LegacyBergamotRegistryProvider';
+import {
+	DEFAULT_MOZILLA_REGISTRY_URL,
+	MozillaBergamotRegistryProvider,
+	MozillaRegistryProviderOptions,
+} from './model/registry/MozillaBergamotRegistryProvider';
 import {
 	RegistryBergamotModelProvider,
 	RegistryBergamotModelProviderOptions,
@@ -26,22 +36,25 @@ import { LanguagesDirection, ModelBuffers, ModelConfig } from './types';
 
 export type BergamotTranslatorOptions = {
 	/**
-	 * WASM execution engine (e.g. in-process `BergamotEngine` or `WorkerBergamotEngine`).
+	 * WASM execution engine — a context-dependent choice (in-process
+	 * `BergamotEngine`, `Bergamot/browser`'s `WorkerBergamotEngine`, or
+	 * `Bergamot/node`'s `NodeWorkerBergamotEngine`), therefore required.
 	 */
 	engine: IBergamotEngine;
 
 	/**
-	 * Provider supplying available direct models and their binary buffers
-	 * (e.g. `RegistryBergamotModelProvider`, `CachedBergamotModelProvider`,
-	 * or `StorageBergamotModelProvider`).
+	 * Provider supplying available direct models and their binary buffers.
+	 * Defaults to `RegistryBergamotModelProvider` (standard registries,
+	 * online); e.g. `CachedBergamotModelProvider` or
+	 * `StorageBergamotModelProvider` for offline/cached setups.
 	 */
-	modelProvider: IBergamotModelProvider;
+	modelProvider?: IBergamotModelProvider;
 
 	/**
-	 * Stateless router that resolves direct or pivoted model routes from
-	 * the available direct models.
+	 * Stateless router resolving direct or pivoted model routes. Defaults to
+	 * `BergamotModelRouter` pivoting through 'en'.
 	 */
-	router: IBergamotModelRouter;
+	router?: IBergamotModelRouter;
 
 	/**
 	 * Optional configuration forwarded to `engine.initialize(...)`.
@@ -50,6 +63,7 @@ export type BergamotTranslatorOptions = {
 };
 
 export type {
+	AggregatedBergamotRegistryProviderOptions,
 	BergamotEngineOptions,
 	BergamotModelRouterOptions,
 	IBergamotEngine,
@@ -57,29 +71,36 @@ export type {
 	IBergamotModelRouter,
 	IBergamotModelStorage,
 	LanguagesDirection,
+	LegacyBergamotRegistryProviderOptions,
 	ModelBuffers,
 	ModelConfig,
+	MozillaRegistryProviderOptions,
 	RegistryBergamotModelProviderOptions,
-	WorkerBergamotEngineOptions,
 };
 
 export {
+	AggregatedBergamotRegistryProvider,
 	BergamotEngine,
 	BergamotModelRouter,
 	CachedBergamotModelProvider,
+	DEFAULT_BERGAMOT_REGISTRY_URL,
+	DEFAULT_MOZILLA_REGISTRY_URL,
 	FileSystemModelStorage,
+	LegacyBergamotRegistryProvider,
 	MemoryModelStorage,
+	MozillaBergamotRegistryProvider,
 	RegistryBergamotModelProvider,
 	StorageBergamotModelProvider,
-	WorkerBergamotEngine,
 };
 
 /**
  * Composable local machine translator powered by Bergamot WASM.
  *
- * All core dependencies (`engine`, `modelProvider`, `router`) are injected
- * explicitly so callers can freely compose caching, offline storage, custom
- * registries, or Web Worker execution adapters.
+ * Everything is injectable: `engine` is required (its correct value depends
+ * on the execution environment), while `modelProvider` and `router` default
+ * to the standard online registry provider and the 'en'-pivot router. An
+ * explicit value always wins, so caching, offline storage, custom registries,
+ * and worker adapters compose freely.
  */
 export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions> {
 	public static readonly translatorName = 'BergamotTranslator';
@@ -109,8 +130,8 @@ export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions
 		super(options);
 
 		this.engine = options.engine;
-		this.modelProvider = options.modelProvider;
-		this.router = options.router;
+		this.modelProvider = options.modelProvider ?? new RegistryBergamotModelProvider();
+		this.router = options.router ?? new BergamotModelRouter();
 		this.engineOptions = options.engineOptions;
 	}
 

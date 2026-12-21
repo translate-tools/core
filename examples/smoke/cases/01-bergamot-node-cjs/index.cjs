@@ -1,27 +1,9 @@
 const assert = require('node:assert/strict');
-const {
-	BergamotEngine,
-	BergamotModelRouter,
-	BergamotTranslator,
-	RegistryBergamotModelProvider,
-} = require('anylang/translators/Bergamot');
-const {
-	DEFAULT_BERGAMOT_REGISTRY_URL,
-	LegacyBergamotRegistryProvider,
-} = require('anylang/translators/Bergamot/model/registry/LegacyBergamotRegistryProvider');
-const { basicFetcher } = require('anylang/utils/fetcher/basicFetcher');
+const { BergamotEngine, BergamotTranslator } = require('anylang/translators/Bergamot');
 
 async function main() {
 	const translator = new BergamotTranslator({
 		engine: new BergamotEngine(),
-		modelProvider: new RegistryBergamotModelProvider({
-			registryProvider: new LegacyBergamotRegistryProvider({
-				registryUrl: DEFAULT_BERGAMOT_REGISTRY_URL,
-				fetcher: basicFetcher,
-			}),
-			fetcher: basicFetcher,
-		}),
-		router: new BergamotModelRouter({ pivotLanguage: 'en' }),
 	});
 
 	try {

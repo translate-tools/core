@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { basicFetcher } from '../../../../utils/fetcher/basicFetcher';
 import { Fetcher } from '../../../../utils/fetcher/types';
 
 import {
@@ -56,8 +57,11 @@ function parseDirection(key: string): { from: string; to: string } {
 }
 
 export type LegacyBergamotRegistryProviderOptions = {
-	registryUrl: string;
-	fetcher: Fetcher;
+	/** Defaults to `DEFAULT_BERGAMOT_REGISTRY_URL`. */
+	registryUrl?: string;
+
+	/** Defaults to `basicFetcher`. */
+	fetcher?: Fetcher;
 
 	/**
 	 * Base URL for resolving relative file names.
@@ -71,10 +75,10 @@ export class LegacyBergamotRegistryProvider implements IBergamotRegistryProvider
 	private readonly baseUrl: string;
 	private readonly fetcher: Fetcher;
 
-	constructor(options: LegacyBergamotRegistryProviderOptions) {
-		this.registryUrl = options.registryUrl;
-		this.baseUrl = options.baseUrl ?? new URL('.', options.registryUrl).toString();
-		this.fetcher = options.fetcher;
+	constructor(options: LegacyBergamotRegistryProviderOptions = {}) {
+		this.registryUrl = options.registryUrl ?? DEFAULT_BERGAMOT_REGISTRY_URL;
+		this.baseUrl = options.baseUrl ?? new URL('.', this.registryUrl).toString();
+		this.fetcher = options.fetcher ?? basicFetcher;
 	}
 
 	public async getModels(): Promise<RegistryTranslationModel[]> {

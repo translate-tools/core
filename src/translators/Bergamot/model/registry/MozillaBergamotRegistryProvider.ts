@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { basicFetcher } from '../../../../utils/fetcher/basicFetcher';
 import type { Fetcher } from '../../../../utils/fetcher/types';
 
 import {
@@ -234,7 +235,7 @@ export class MozillaBergamotRegistryProvider implements IBergamotRegistryProvide
 	private readonly selection: ModelSelectionPreferences;
 
 	constructor(
-		private readonly fetcher: Fetcher,
+		private readonly fetcher: Fetcher = basicFetcher,
 		options: MozillaRegistryProviderOptions = {},
 	) {
 		this.registryUrl = options.registryUrl ?? DEFAULT_MOZILLA_REGISTRY_URL;
