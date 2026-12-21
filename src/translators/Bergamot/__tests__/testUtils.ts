@@ -85,7 +85,8 @@ export const createOfflineTestBergamotTranslator = (
  * Spawns a Node worker thread running the real TypeScript worker source
  * (`bergamot.node-worker.ts`), compiled on the fly inside the thread by tsx's
  * CommonJS require hook — registered via the worker's `execArgv`
- * (`--require tsx/cjs`).
+ * (`--require tsx/cjs`). Node ignores `--import`/loader ESM flags for a
+ * CJS-format worker entry, so `--require` is the only mechanism that works.
  *
  * Composable by design: pass it as `createWorker` to
  * `NodeWorkerBergamotEngine`. Tests execute the real sources with zero build
