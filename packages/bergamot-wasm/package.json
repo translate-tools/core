@@ -1,13 +1,35 @@
 {
 	"name": "@anylang/bergamot-wasm",
 	"version": "0.0.2",
-	"description": "Compiled Bergamot translator WASM binary and JS bindings for AnyLang",
+	"description": "Bergamot neural machine translation engine compiled to WebAssembly: ready-to-use .wasm binary, ESM/CJS bindings, and TypeScript declarations. Translate offline on your device in the browser, in a web worker, or in Node.js.",
+	"keywords": [
+		"bergamot",
+		"wasm",
+		"webassembly",
+		"machine-translation",
+		"neural-machine-translation",
+		"nmt",
+		"translation",
+		"offline-translation",
+		"on-device",
+		"client-side",
+		"marian",
+		"firefox-translations",
+		"emscripten",
+		"browser",
+		"web-worker",
+		"nodejs",
+		"typescript"
+	],
 	"license": "MPL-2.0",
 	"homepage": "https://github.com/translate-tools/core",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/translate-tools/core.git",
 		"directory": "packages/bergamot-wasm"
+	},
+	"bugs": {
+		"url": "https://github.com/translate-tools/core/issues"
 	},
 	"engines": {
 		"node": ">=18"
