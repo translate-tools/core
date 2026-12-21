@@ -10,6 +10,13 @@
 - When presenting changes, attach the relevant verification subset and
   what to check; never declare done without it.
 
+# Communication
+
+- Every response ends with a conclusion block: what was found/decided plus a
+  concrete proposal. Reasoning goes above it; never bury the ask.
+- Never present a guess as fact: label unproven claims as hypotheses until
+  demonstrated by evidence or an experiment.
+
 # API design principle
 
 Injectable for everything, optional for the obvious, required for the
