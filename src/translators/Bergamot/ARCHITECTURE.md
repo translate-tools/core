@@ -7,8 +7,8 @@ This document captures the architectural decisions, entity contracts, workflows,
 ## 1. Core Design Principles
 
 1. **Composability via Small Interfaces & Adapters**: Every concern (WASM execution, model sourcing, persistence, caching policy, language routing) sits behind a dedicated interface so implementations can be swapped or decorated freely.
-2. **Explicit Dependency Injection (No Hidden Defaults)**: Core classes never instantiate dependencies in their constructors. Every required dependency (`engine`, `modelProvider`, `router`, `fetcher`, `storage`, `cacheDir`, etc.) is passed explicitly. Convenience wrappers with defaults can be layered on top later without complicating core logic.
-3. **Isomorphic Core (Node.js + Browser)**: The core engine, router, provider, and translator work in both Node.js and browser environments. Environment-specific adapters (e.g. `FileSystemModelStorage`, future `IndexedDBModelStorage`, future `WorkerBergamotEngine`) are separate opt-in modules.
+2. **Explicit Dependency Injection with Sensible Defaults**: Every dependency is injectable through constructor options — nothing is hardcoded, and any part (`engine`, `modelProvider`, `router`, registry, `fetcher`, `storage`, `cacheDir`, …) can be swapped, decorated, or replaced freely. A dependency whose universal default is obvious is *optional*: omitting it selects that default (the aggregated Mozilla + Legacy registry view, `basicFetcher`, pivot language `'en'`, …). Defaults are fallbacks for *omitted* options only — an explicit value always wins, and defaults never restrict composition. A dependency whose correct value depends on context (e.g. *which* `engine` executes the WASM: in-process, browser worker, or node worker) stays **required**. One line: **injectable for everything, optional for the obvious, required for the contextual.**
+3. **Isomorphic Core (Node.js + Browser)**: The core engine, router, provider, and translator work in both Node.js and browser environments. Environment-specific adapters (`FileSystemModelStorage`, `WorkerBergamotEngine` via the `Bergamot/browser` namespace, `NodeWorkerBergamotEngine` via the `Bergamot/node` namespace; future `IndexedDBModelStorage`) are separate opt-in modules.
 4. **Offline-First Capability**: Checking whether a language pair can be translated (`canTranslate`) and performing translations (including pivoted routes) must work completely offline using locally persisted models.
 5. **No Manual Edits to Generated WASM Glue**: The Emscripten build in `makefile` must be reproducible and idempotent so regenerating WASM artifacts never breaks TypeScript bindings.
 
@@ -20,7 +20,8 @@ This document captures the architectural decisions, entity contracts, workflows,
 BergamotTranslator (implements BaseTranslator / TranslatorConstructor)
   ├── engine: IBergamotEngine
   │     ├── BergamotEngine                 (in-process WASM: Node.js + Browser main thread)
-  │     └── WorkerBergamotEngine           (Comlink Web Worker adapter with lazy worker spawning)
+  │     ├── WorkerBergamotEngine           (Comlink Web Worker adapter — `Bergamot/browser` namespace)
+  │     └── NodeWorkerBergamotEngine       (worker_threads + Comlink adapter — `Bergamot/node` namespace)
   ├── router: IBergamotModelRouter
   │     └── BergamotModelRouter            (pure stateless direct + single-hop pivot routing)
   └── modelProvider: IBergamotModelProvider
