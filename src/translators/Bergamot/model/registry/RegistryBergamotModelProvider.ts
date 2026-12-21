@@ -92,12 +92,10 @@ export class RegistryBergamotModelProvider implements IBergamotModelProvider {
 	constructor(options: RegistryBergamotModelProviderOptions = {}) {
 		this.registryProvider =
 			options.registryProvider ??
-			new AggregatedBergamotRegistryProvider({
-				registries: [
-					new MozillaBergamotRegistryProvider(),
-					new LegacyBergamotRegistryProvider(),
-				],
-			});
+			new AggregatedBergamotRegistryProvider([
+				new MozillaBergamotRegistryProvider(),
+				new LegacyBergamotRegistryProvider(),
+			]);
 		this.fetcher = options.fetcher ?? basicFetcher;
 		this.downloadTimeout = options.downloadTimeout ?? 60_000;
 		this.fileDecoder = options.fileDecoder ?? new BrowserModelFileDecoder();

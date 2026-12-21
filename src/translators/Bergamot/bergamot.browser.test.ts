@@ -1,43 +1,27 @@
 import wasmUrl from '@anylang/bergamot-wasm/wasm?url';
 
-import { basicFetcher } from '../../utils/fetcher/basicFetcher';
-
 import {
 	BergamotEngine,
-	BergamotModelRouter,
 	BergamotTranslator,
 	CachedBergamotModelProvider,
 	MemoryModelStorage,
 	RegistryBergamotModelProvider,
 } from '.';
 import { WorkerBergamotEngine } from './browser';
-import {
-	DEFAULT_MOZILLA_REGISTRY_URL,
-	MozillaBergamotRegistryProvider,
-} from './model/registry/MozillaBergamotRegistryProvider';
 
-const createBrowserModelProvider = () => {
-	const storage = new MemoryModelStorage();
-	const registryProvider = new MozillaBergamotRegistryProvider(basicFetcher, {
-		registryUrl: DEFAULT_MOZILLA_REGISTRY_URL,
-	});
-	const modelProvider = new RegistryBergamotModelProvider({
-		registryProvider,
-		fetcher: basicFetcher,
-	});
-	return new CachedBergamotModelProvider(modelProvider, storage);
-};
+const createBrowserModelProvider = () =>
+	new CachedBergamotModelProvider(
+		new RegistryBergamotModelProvider(),
+		new MemoryModelStorage(),
+	);
 
 describe('BergamotTranslator (Browser)', () => {
 	const modelProvider = createBrowserModelProvider();
-	const router = new BergamotModelRouter({ pivotLanguage: 'en' });
 
 	test('Translates in browser main thread using BergamotEngine', async () => {
 		const engine = new BergamotEngine();
-		const translator = new BergamotTranslator({
-			engine,
+		const translator = new BergamotTranslator(engine, {
 			modelProvider,
-			router,
 			engineOptions: { wasmUrl },
 		});
 
@@ -60,13 +44,9 @@ describe('BergamotTranslator (Browser)', () => {
 				),
 		);
 
-		const engine = new WorkerBergamotEngine({
-			createWorker: createWorkerSpy,
-		});
-		const translator = new BergamotTranslator({
-			engine,
+		const engine = new WorkerBergamotEngine(createWorkerSpy);
+		const translator = new BergamotTranslator(engine, {
 			modelProvider,
-			router,
 			engineOptions: { wasmUrl },
 		});
 

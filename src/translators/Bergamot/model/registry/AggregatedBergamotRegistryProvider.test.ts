@@ -21,12 +21,10 @@ const fakeRegistry = (models: RegistryTranslationModel[]): IBergamotRegistryProv
 
 describe('AggregatedBergamotRegistryProvider', () => {
 	test('merges directions from every registry', async () => {
-		const aggregator = new AggregatedBergamotRegistryProvider({
-			registries: [
-				fakeRegistry([modelFor('en', 'ru', 'a-model')]),
-				fakeRegistry([modelFor('uk', 'en', 'b-model')]),
-			],
-		});
+		const aggregator = new AggregatedBergamotRegistryProvider([
+			fakeRegistry([modelFor('en', 'ru', 'a-model')]),
+			fakeRegistry([modelFor('uk', 'en', 'b-model')]),
+		]);
 
 		const models = await aggregator.getModels();
 
@@ -35,12 +33,10 @@ describe('AggregatedBergamotRegistryProvider', () => {
 	});
 
 	test('keeps only the most preferred entry for shared directions', async () => {
-		const aggregator = new AggregatedBergamotRegistryProvider({
-			registries: [
-				fakeRegistry([modelFor('en', 'ru', 'preferred-model')]),
-				fakeRegistry([modelFor('en', 'ru', 'fallback-model')]),
-			],
-		});
+		const aggregator = new AggregatedBergamotRegistryProvider([
+			fakeRegistry([modelFor('en', 'ru', 'preferred-model')]),
+			fakeRegistry([modelFor('en', 'ru', 'fallback-model')]),
+		]);
 
 		const models = await aggregator.getModels();
 
@@ -49,13 +45,11 @@ describe('AggregatedBergamotRegistryProvider', () => {
 	});
 
 	test('applies preference cascadingly across three registries', async () => {
-		const aggregator = new AggregatedBergamotRegistryProvider({
-			registries: [
-				fakeRegistry([modelFor('en', 'ru', 'a'), modelFor('de', 'en', 'a-only')]),
-				fakeRegistry([modelFor('en', 'ru', 'b'), modelFor('fr', 'en', 'b-only')]),
-				fakeRegistry([modelFor('en', 'ru', 'c'), modelFor('es', 'en', 'c-only')]),
-			],
-		});
+		const aggregator = new AggregatedBergamotRegistryProvider([
+			fakeRegistry([modelFor('en', 'ru', 'a'), modelFor('de', 'en', 'a-only')]),
+			fakeRegistry([modelFor('en', 'ru', 'b'), modelFor('fr', 'en', 'b-only')]),
+			fakeRegistry([modelFor('en', 'ru', 'c'), modelFor('es', 'en', 'c-only')]),
+		]);
 
 		const models = await aggregator.getModels();
 		const urlOf = (from: string) =>
@@ -73,16 +67,14 @@ describe('AggregatedBergamotRegistryProvider', () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 		try {
-			const aggregator = new AggregatedBergamotRegistryProvider({
-				registries: [
-					{
-						getModels: async () => {
-							throw new Error('offline');
-						},
+			const aggregator = new AggregatedBergamotRegistryProvider([
+				{
+					getModels: async () => {
+						throw new Error('offline');
 					},
-					fakeRegistry([modelFor('en', 'ru', 'ok-model')]),
-				],
-			});
+				},
+				fakeRegistry([modelFor('en', 'ru', 'ok-model')]),
+			]);
 
 			const models = await aggregator.getModels();
 
@@ -100,20 +92,18 @@ describe('AggregatedBergamotRegistryProvider', () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 		try {
-			const aggregator = new AggregatedBergamotRegistryProvider({
-				registries: [
-					{
-						getModels: async () => {
-							throw new Error('first-down');
-						},
+			const aggregator = new AggregatedBergamotRegistryProvider([
+				{
+					getModels: async () => {
+						throw new Error('first-down');
 					},
-					{
-						getModels: async () => {
-							throw new Error('second-down');
-						},
+				},
+				{
+					getModels: async () => {
+						throw new Error('second-down');
 					},
-				],
-			});
+				},
+			]);
 
 			await expect(aggregator.getModels()).rejects.toThrow('first-down');
 		} finally {
@@ -139,9 +129,7 @@ describe('AggregatedBergamotRegistryProvider', () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
 		try {
-			const aggregator = new AggregatedBergamotRegistryProvider({
-				registries: [flakyRegistry],
-			});
+			const aggregator = new AggregatedBergamotRegistryProvider([flakyRegistry]);
 
 			await expect(aggregator.getModels()).rejects.toThrow('transient');
 
@@ -158,7 +146,7 @@ describe('AggregatedBergamotRegistryProvider', () => {
 	});
 
 	test('refuses construction without registries', () => {
-		expect(() => new AggregatedBergamotRegistryProvider({ registries: [] })).toThrow(
+		expect(() => new AggregatedBergamotRegistryProvider([])).toThrow(
 			'At least one Bergamot registry is required',
 		);
 	});
@@ -229,18 +217,16 @@ const decode = (buffer: ArrayBuffer): string => new TextDecoder().decode(buffer)
 
 describe('Aggregated registry through RegistryBergamotModelProvider', () => {
 	test('prefers the first registry and falls back for unique pairs', async () => {
-		const aggregator = new AggregatedBergamotRegistryProvider({
-			registries: [
-				fakeRegistry([
-					integrationEntry('en', 'ru', 'shared-a'),
-					integrationEntry('de', 'en', 'german-a'),
-				]),
-				fakeRegistry([
-					integrationEntry('en', 'ru', 'shared-b'),
-					integrationEntry('it', 'en', 'italian-b'),
-				]),
-			],
-		});
+		const aggregator = new AggregatedBergamotRegistryProvider([
+			fakeRegistry([
+				integrationEntry('en', 'ru', 'shared-a'),
+				integrationEntry('de', 'en', 'german-a'),
+			]),
+			fakeRegistry([
+				integrationEntry('en', 'ru', 'shared-b'),
+				integrationEntry('it', 'en', 'italian-b'),
+			]),
+		]);
 
 		const provider = new RegistryBergamotModelProvider({
 			registryProvider: aggregator,

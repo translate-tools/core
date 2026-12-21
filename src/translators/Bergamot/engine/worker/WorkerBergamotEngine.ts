@@ -11,23 +11,6 @@ import {
 
 export type WorkerBergamotEngineOptions = {
 	/**
-	 * Factory function called lazily on `initialize()` to spawn the Web Worker
-	 * running `bergamot.worker.ts`.
-	 *
-	 * Example (Vite / Webpack 5):
-	 * ```ts
-	 * new WorkerBergamotEngine({
-	 *   createWorker: () =>
-	 *     new Worker(
-	 *       new URL('anylang/esm/translators/Bergamot/engine/worker/bergamot.worker.js', import.meta.url),
-	 *       { type: 'module' },
-	 *     ),
-	 * });
-	 * ```
-	 */
-	createWorker: () => Worker;
-
-	/**
 	 * When `true`, transfers model `ArrayBuffer`s to the worker zero-copy using
 	 * `Comlink.transfer(...)` — which DETACHES them on the calling thread at RPC
 	 * dispatch time, before the worker confirms anything. Every transferred
@@ -56,6 +39,20 @@ const collectTransferables = (buffers: ModelBuffers): Transferable[] => {
  * Lazily spawns the Web Worker on `initialize()` so constructing the engine
  * (or `BergamotTranslator`) has zero upfront cost. All CPU-intensive WASM
  * initialization, model loading, and translation execute off the main thread.
+ *
+ * The worker factory is the first constructor argument — bundlers must
+ * resolve the worker entry themselves. Example (Vite / Webpack 5):
+ * ```ts
+ * new WorkerBergamotEngine(() =>
+ *   new Worker(
+ *     new URL(
+ *       'anylang/esm/translators/Bergamot/engine/worker/bergamot.worker.js',
+ *       import.meta.url,
+ *     ),
+ *     { type: 'module' },
+ *   ),
+ * );
+ * ```
  */
 export class WorkerBergamotEngine implements IBergamotEngine {
 	private readonly createWorker: () => Worker;
@@ -64,8 +61,8 @@ export class WorkerBergamotEngine implements IBergamotEngine {
 	private worker: Worker | null = null;
 	private remoteEngine: Comlink.Remote<IBergamotEngine> | null = null;
 
-	constructor(options: WorkerBergamotEngineOptions) {
-		this.createWorker = options.createWorker;
+	constructor(createWorker: () => Worker, options: WorkerBergamotEngineOptions = {}) {
+		this.createWorker = createWorker;
 		this.transferBuffers = options.transferBuffers ?? false;
 	}
 

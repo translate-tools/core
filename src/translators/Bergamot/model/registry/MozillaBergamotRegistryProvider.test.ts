@@ -91,7 +91,8 @@ const createMockFetcher = (): Fetcher =>
 	})) as unknown as Fetcher;
 
 const createProvider = (selection?: { maxModelBytes?: number }) =>
-	new MozillaBergamotRegistryProvider(createMockFetcher(), {
+	new MozillaBergamotRegistryProvider({
+		fetcher: createMockFetcher(),
 		registryUrl: REGISTRY_URL,
 		...(selection === undefined ? {} : { selection }),
 	});

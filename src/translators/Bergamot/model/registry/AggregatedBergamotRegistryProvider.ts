@@ -1,10 +1,5 @@
 import { IBergamotRegistryProvider, RegistryTranslationModel } from './types';
 
-export type AggregatedBergamotRegistryProviderOptions = {
-	/** Registries in preference order: earlier registries win shared directions. */
-	registries: readonly IBergamotRegistryProvider[];
-};
-
 /**
  * Merges any number of registries into a single provider view.
  *
@@ -22,12 +17,13 @@ export class AggregatedBergamotRegistryProvider implements IBergamotRegistryProv
 
 	private readonly registries: readonly IBergamotRegistryProvider[];
 
-	constructor(options: AggregatedBergamotRegistryProviderOptions) {
-		if (options.registries.length === 0) {
+	/** Registries in preference order: earlier registries win shared directions. */
+	constructor(registries: readonly IBergamotRegistryProvider[]) {
+		if (registries.length === 0) {
 			throw new Error('At least one Bergamot registry is required');
 		}
 
-		this.registries = options.registries;
+		this.registries = registries;
 	}
 
 	getModels(): Promise<RegistryTranslationModel[]> {

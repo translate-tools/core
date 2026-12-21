@@ -41,7 +41,11 @@ type MozillaFile = z.infer<typeof mozillaFileSchema>;
 type MozillaModelInput = z.infer<typeof mozillaModelSchema>;
 
 export interface MozillaRegistryProviderOptions {
+	/** Fetcher for registry downloads. Defaults to `basicFetcher`. */
+	fetcher?: Fetcher;
+
 	registryUrl?: string;
+
 	selection?: ModelSelectionPreferences;
 }
 
@@ -231,13 +235,12 @@ function resolveCandidates(
 export class MozillaBergamotRegistryProvider implements IBergamotRegistryProvider {
 	private modelsPromise?: Promise<RegistryTranslationModel[]>;
 
+	private readonly fetcher: Fetcher;
 	private readonly registryUrl: string;
 	private readonly selection: ModelSelectionPreferences;
 
-	constructor(
-		private readonly fetcher: Fetcher = basicFetcher,
-		options: MozillaRegistryProviderOptions = {},
-	) {
+	constructor(options: MozillaRegistryProviderOptions = {}) {
+		this.fetcher = options.fetcher ?? basicFetcher;
 		this.registryUrl = options.registryUrl ?? DEFAULT_MOZILLA_REGISTRY_URL;
 		this.selection = options.selection ?? {};
 	}

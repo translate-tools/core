@@ -6,10 +6,7 @@ import {
 	BergamotModelRouterOptions,
 } from './model/BergamotModelRouter';
 import { CachedBergamotModelProvider } from './model/CachedBergamotModelProvider';
-import {
-	AggregatedBergamotRegistryProvider,
-	AggregatedBergamotRegistryProviderOptions,
-} from './model/registry/AggregatedBergamotRegistryProvider';
+import { AggregatedBergamotRegistryProvider } from './model/registry/AggregatedBergamotRegistryProvider';
 import {
 	DEFAULT_BERGAMOT_REGISTRY_URL,
 	LegacyBergamotRegistryProvider,
@@ -36,13 +33,6 @@ import { LanguagesDirection, ModelBuffers, ModelConfig } from './types';
 
 export type BergamotTranslatorOptions = {
 	/**
-	 * WASM execution engine — a context-dependent choice (in-process
-	 * `BergamotEngine`, `Bergamot/browser`'s `WorkerBergamotEngine`, or
-	 * `Bergamot/node`'s `NodeWorkerBergamotEngine`), therefore required.
-	 */
-	engine: IBergamotEngine;
-
-	/**
 	 * Provider supplying available direct models and their binary buffers.
 	 * Defaults to `RegistryBergamotModelProvider` (standard registries,
 	 * online); e.g. `CachedBergamotModelProvider` or
@@ -63,7 +53,6 @@ export type BergamotTranslatorOptions = {
 };
 
 export type {
-	AggregatedBergamotRegistryProviderOptions,
 	BergamotEngineOptions,
 	BergamotModelRouterOptions,
 	IBergamotEngine,
@@ -96,11 +85,12 @@ export {
 /**
  * Composable local machine translator powered by Bergamot WASM.
  *
- * Everything is injectable: `engine` is required (its correct value depends
- * on the execution environment), while `modelProvider` and `router` default
- * to the standard online registry provider and the 'en'-pivot router. An
- * explicit value always wins, so caching, offline storage, custom registries,
- * and worker adapters compose freely.
+ * The WASM execution engine is the required first argument — its correct
+ * value depends on the environment (in-process `BergamotEngine`,
+ * `Bergamot/browser`'s `WorkerBergamotEngine`, or `Bergamot/node`'s
+ * `NodeWorkerBergamotEngine`). Everything else is injectable:
+ * `modelProvider` and `router` default to the standard online registry
+ * provider and the 'en'-pivot router, and an explicit value always wins.
  */
 export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions> {
 	public static readonly translatorName = 'BergamotTranslator';
@@ -126,10 +116,13 @@ export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions
 	private initPromise: Promise<void> | null = null;
 	private readonly modelLoadPromises = new Map<string, Promise<void>>();
 
-	constructor(options: TranslatorOptions<BergamotTranslatorOptions>) {
+	constructor(
+		engine: IBergamotEngine,
+		options: TranslatorOptions<BergamotTranslatorOptions> = {},
+	) {
 		super(options);
 
-		this.engine = options.engine;
+		this.engine = engine;
 		this.modelProvider = options.modelProvider ?? new RegistryBergamotModelProvider();
 		this.router = options.router ?? new BergamotModelRouter();
 		this.engineOptions = options.engineOptions;

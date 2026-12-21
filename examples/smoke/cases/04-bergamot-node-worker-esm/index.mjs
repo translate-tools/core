@@ -3,9 +3,7 @@ import assert from 'node:assert/strict';
 import { BergamotTranslator } from 'anylang/esm/translators/Bergamot/index.js';
 import { NodeWorkerBergamotEngine } from 'anylang/esm/translators/Bergamot/node.js';
 
-const translator = new BergamotTranslator({
-	engine: new NodeWorkerBergamotEngine(),
-});
+const translator = new BergamotTranslator(new NodeWorkerBergamotEngine());
 
 try {
 	const translated = await translator.translate('Hello world', 'en', 'ru');

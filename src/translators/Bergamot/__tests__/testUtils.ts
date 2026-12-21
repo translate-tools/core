@@ -2,18 +2,12 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { Worker } from 'node:worker_threads';
 
-import { basicFetcher } from '../../../utils/fetcher/basicFetcher';
-
-import {
-	DEFAULT_MOZILLA_REGISTRY_URL,
-	MozillaBergamotRegistryProvider,
-} from '../model/registry/MozillaBergamotRegistryProvider';
 import {
 	BergamotEngine,
-	BergamotModelRouter,
 	BergamotTranslator,
 	CachedBergamotModelProvider,
 	FileSystemModelStorage,
+	MozillaBergamotRegistryProvider,
 	RegistryBergamotModelProvider,
 	StorageBergamotModelProvider,
 } from '..';
@@ -52,23 +46,18 @@ export const createCachedTestBergamotTranslator = (
 ) => {
 	const storage = new FileSystemModelStorage(cacheDir);
 
-	const registryProvider = new MozillaBergamotRegistryProvider(basicFetcher, {
-		registryUrl: DEFAULT_MOZILLA_REGISTRY_URL,
-	});
-
-	const modelProvider0 = new RegistryBergamotModelProvider({
-		registryProvider,
-		fetcher: basicFetcher,
-	});
-	const modelProvider = new CachedBergamotModelProvider(modelProvider0, storage);
-	const router = new BergamotModelRouter({ pivotLanguage: 'en' });
+	const modelProvider = new CachedBergamotModelProvider(
+		new RegistryBergamotModelProvider({
+			registryProvider: new MozillaBergamotRegistryProvider(),
+		}),
+		storage,
+	);
 	const engine = new BergamotEngine();
 
 	return {
-		translator: new BergamotTranslator({ engine, modelProvider, router }),
+		translator: new BergamotTranslator(engine, { modelProvider }),
 		storage,
 		modelProvider,
-		router,
 		engine,
 	};
 };
@@ -82,14 +71,12 @@ export const createOfflineTestBergamotTranslator = (
 ) => {
 	const storage = new FileSystemModelStorage(cacheDir);
 	const modelProvider = new StorageBergamotModelProvider(storage);
-	const router = new BergamotModelRouter({ pivotLanguage: 'en' });
 	const engine = new BergamotEngine();
 
 	return {
-		translator: new BergamotTranslator({ engine, modelProvider, router }),
+		translator: new BergamotTranslator(engine, { modelProvider }),
 		storage,
 		modelProvider,
-		router,
 		engine,
 	};
 };

@@ -5,9 +5,7 @@ import {
 	BergamotTranslator,
 } from 'anylang/esm/translators/Bergamot/index.js';
 
-const translator = new BergamotTranslator({
-	engine: new BergamotEngine(),
-});
+const translator = new BergamotTranslator(new BergamotEngine());
 
 try {
 	const translated = await translator.translate('Hello world', 'en', 'ru');

@@ -36,10 +36,10 @@ const resolveDefaultWorkerFile = (): URL =>
  * (several threads, route-to-thread assignment) is a manager concern above
  * this unit.
  *
- * Node-only: import via the deep path
- * `anylang/translators/Bergamot/engine/worker/NodeWorkerBergamotEngine` —
- * the browser-facing barrel intentionally does not re-export it. The spawned
- * worker keeps the process event loop alive until `dispose()` is called.
+ * Node-only: import via the `Bergamot/node` namespace
+ * (`anylang/translators/Bergamot/node`) — the browser-facing barrel
+ * intentionally does not re-export it. The spawned worker keeps the process
+ * event loop alive until `dispose()` is called.
  */
 export class NodeWorkerBergamotEngine implements IBergamotEngine {
 	private readonly createWorker: (() => Worker) | undefined;

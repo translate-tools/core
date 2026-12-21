@@ -3,9 +3,7 @@ const { BergamotTranslator } = require('anylang/translators/Bergamot');
 const { NodeWorkerBergamotEngine } = require('anylang/translators/Bergamot/node');
 
 async function main() {
-	const translator = new BergamotTranslator({
-		engine: new NodeWorkerBergamotEngine(),
-	});
+	const translator = new BergamotTranslator(new NodeWorkerBergamotEngine());
 
 	try {
 		const translated = await translator.translate('Hello world', 'en', 'ru');

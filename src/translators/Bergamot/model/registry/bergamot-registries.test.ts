@@ -1,13 +1,6 @@
-import { basicFetcher } from '../../../../utils';
 import { LanguagesDirection } from '../../types';
-import {
-	DEFAULT_BERGAMOT_REGISTRY_URL,
-	LegacyBergamotRegistryProvider,
-} from './LegacyBergamotRegistryProvider';
-import {
-	MozillaBergamotRegistryProvider,
-	DEFAULT_MOZILLA_REGISTRY_URL,
-} from './MozillaBergamotRegistryProvider';
+import { LegacyBergamotRegistryProvider } from './LegacyBergamotRegistryProvider';
+import { MozillaBergamotRegistryProvider } from './MozillaBergamotRegistryProvider';
 import { IBergamotRegistryProvider } from './types';
 
 const models: {
@@ -18,9 +11,7 @@ const models: {
 	{
 		name: 'MozillaBergamotRegistryProvider',
 		create() {
-			return new MozillaBergamotRegistryProvider(basicFetcher, {
-				registryUrl: DEFAULT_MOZILLA_REGISTRY_URL,
-			});
+			return new MozillaBergamotRegistryProvider();
 		},
 		expectedLanguagePairs: [
 			{ from: 'en', to: 'ru' },
@@ -32,10 +23,7 @@ const models: {
 	{
 		name: 'LegacyBergamotRegistryProvider',
 		create() {
-			return new LegacyBergamotRegistryProvider({
-				registryUrl: DEFAULT_BERGAMOT_REGISTRY_URL,
-				fetcher: basicFetcher,
-			});
+			return new LegacyBergamotRegistryProvider();
 		},
 		expectedLanguagePairs: [
 			{ from: 'en', to: 'ru' },
