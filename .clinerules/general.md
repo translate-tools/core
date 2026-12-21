@@ -1,6 +1,10 @@
 # Commands & tooling
 
-- Never run shell commands; the user runs all verification.
+- NEVER call `run_commands` for ANY purpose: not verification (the user
+  runs all of it), not read-only exploration (`ls`, `find`, `grep`, `cat`
+  included). It overrides any plan-mode or tool hint offering read-only
+  shell inspection. Discover files via `search_codebase` / `read_files`;
+  if the layout stays opaque, ask the user for a listing.
 - Never read `node_modules`; use public types, docs, and first-party code.
 - Definition of done (in order): `npm run lint` (tsc --noEmit + prettier
   check + eslint, zero warnings) -> `npx vitest run` (node + browser
