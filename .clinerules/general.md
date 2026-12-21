@@ -37,6 +37,13 @@ inside an options object.
 Prettier is the sole formatting authority (`.prettierrc`). Never hand-wrap
 or hand-fix style — run `npm run prettify` or use the editor formatter.
 
+# Testing
+
+- Tests follow idiomatic vitest style: `onTestFinished` for per-test resource
+  cleanup, never try/finally around handles; `afterAll` only for file-scoped
+  teardown. Exception: when deletion sequencing itself is the asserted
+  behavior, delete explicitly inline.
+
 # Documentation
 
 - Every package, project, or tool you mention gets a link (npm, GitHub, or registry URL).
