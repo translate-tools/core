@@ -18,26 +18,22 @@ import createBergamotModule, {
 export type BergamotDirection = { from: string; to: string };
 
 export type ModelBuffers = {
-	model: ArrayBuffer;
-	shortlist: ArrayBuffer;
-	vocabs: ArrayBuffer[];
-	qualityModel: ArrayBuffer | null;
+	model: Uint8Array;
+	shortlist: Uint8Array;
+	vocabs: Uint8Array[];
+	qualityModel: Uint8Array | null;
 };
 
 export const WORKER_WASM_PATH = fileURLToPath(
 	new URL('./build/bergamot-translator-worker.wasm', import.meta.url),
 );
 
-export const readWasmBytes = async (): Promise<Uint8Array> => {
-	const file = await readFile(WORKER_WASM_PATH);
-	return new Uint8Array(file.buffer, file.byteOffset, file.byteLength);
-};
+export const readWasmBytes = (): Promise<Uint8Array> => readFile(WORKER_WASM_PATH);
 
 // ---------------------------------------------------------------------------
-// Model cache: selects one intgemm.alphas model per direction from the
-// Mozilla production registry, downloads its parts into
-// packages/bergamot-wasm/.cache/<from>-<to>/ once, and serves from disk
-// afterwards. Integrity hashes are deliberately not verified here.
+// Model cache: picks the intgemm.alphas model per direction from the Mozilla
+// production registry, stores its parts under .cache/<from>-<to>/ once, and
+// serves from disk afterwards. Integrity hashes are deliberately unchecked.
 const REGISTRY_URL =
 	'https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/db/models.json';
 
@@ -50,17 +46,19 @@ type RegistryModel = {
 	files: Record<string, RegistryFile>;
 };
 
-// Upstream part names differ from Marian's; aliasing mirrors the core provider.
-const PART_ALIASES: Partial<Record<string, string>> = {
-	lexicalShortlist: 'lex',
-	srcVocab: 'srcvocab',
-	trgVocab: 'trgvocab',
-};
+// Registry part names vary across releases; classify case-insensitively.
+const PART_PATTERNS = {
+	model: /^model$/i,
+	shortlist: /lex|shortlist/i,
+	vocab: /vocab/i,
+	quality: /quality/i,
+} as const;
 
-const toArrayBuffer = (bytes: Uint8Array): ArrayBuffer => {
-	const copy = new Uint8Array(bytes.byteLength);
-	copy.set(bytes);
-	return copy.buffer;
+type Roles = {
+	model: string;
+	shortlist: string;
+	vocabs: string[];
+	quality?: string;
 };
 
 const downloadDecoded = async (url: string): Promise<Uint8Array> => {
@@ -75,9 +73,7 @@ const downloadDecoded = async (url: string): Promise<Uint8Array> => {
 	return url.endsWith('.gz') ? gunzipSync(raw) : raw;
 };
 
-const selectRoleUrls = async (
-	direction: BergamotDirection,
-): Promise<Partial<Record<string, string>>> => {
+const selectRoles = async (direction: BergamotDirection): Promise<Roles> => {
 	const response = await fetch(REGISTRY_URL);
 	if (!response.ok) {
 		throw new Error(`HTTP ${response.status} fetching ${REGISTRY_URL}`);
@@ -89,43 +85,42 @@ const selectRoleUrls = async (
 	};
 	const baseUrl = `${registry.baseUrl.replace(/\/+$/, '')}/`;
 
-	for (const model of Object.values(registry.models).flat()) {
-		if (model.sourceLanguage !== direction.from || model.targetLanguage !== direction.to) {
+	for (const candidate of Object.values(registry.models).flat()) {
+		if (
+			candidate.sourceLanguage !== direction.from ||
+			candidate.targetLanguage !== direction.to
+		) {
 			continue;
 		}
 
-		const files: Partial<Record<string, string>> = {};
-		for (const [part, file] of Object.entries(model.files)) {
-			files[PART_ALIASES[part] ?? part] = new URL(file.path, baseUrl).toString();
-		}
+		const entries: Array<[string, string]> = Object.entries(candidate.files).map(
+			([part, file]) => [part, new URL(file.path, baseUrl).toString()],
+		);
 
 		// The suite's known-good YAML targets int8 alphas weights specifically.
-		if (!/intgemm\.alphas/i.test(files.model ?? '')) {
+		const model = entries.find(([part]) => PART_PATTERNS.model.test(part))?.[1];
+		if (model === undefined || !/intgemm\.alphas/i.test(model)) {
 			continue;
 		}
 
-		const vocabUrls =
-			files.vocab !== undefined
-				? [files.vocab]
-				: files.srcvocab !== undefined && files.trgvocab !== undefined
-					? [files.srcvocab, files.trgvocab]
-					: [];
+		const vocabs = entries
+			.filter(([part]) => PART_PATTERNS.vocab.test(part))
+			.sort(([left], [right]) => left.localeCompare(right))
+			.map(([, url]) => url);
+		const shortlist = entries.find(([part]) => PART_PATTERNS.shortlist.test(part))?.[1];
 
-		if (files.model === undefined || files.lex === undefined || vocabUrls.length === 0) {
+		if (shortlist === undefined || vocabs.length === 0) {
 			throw new Error(
-				`Model for '${direction.from}'->'${direction.to}' lacks model, shortlist or vocab parts`,
+				`Model for '${direction.from}'->'${direction.to}' lacks vocab or shortlist parts`,
 			);
 		}
 
-		const roles: Partial<Record<string, string>> = { model: files.model, shortlist: files.lex };
-		vocabUrls.forEach((url, index) => {
-			roles[`vocab-${index}`] = url;
-		});
-		if (files.qualityModel !== undefined) {
-			roles.qualityModel = files.qualityModel;
-		}
-
-		return roles;
+		return {
+			model,
+			shortlist,
+			vocabs,
+			quality: entries.find(([part]) => PART_PATTERNS.quality.test(part))?.[1],
+		};
 	}
 
 	throw new Error(
@@ -133,16 +128,27 @@ const selectRoleUrls = async (
 	);
 };
 
+const cacheFiles = ({ model, shortlist, vocabs, quality }: Roles): Array<[string, string]> => {
+	const qualityEntry: Array<[string, string]> =
+		quality === undefined ? [] : [['qualityModel.bin', quality]];
+
+	return [
+		['model.bin', model],
+		['shortlist.bin', shortlist],
+		...vocabs.map((url, index): [string, string] => [`vocab-${index}.bin`, url]),
+		...qualityEntry,
+	];
+};
+
 /** Downloads once into .cache/<from>-<to>/, then serves purely from disk. */
 export const getModelBuffers = async (direction: BergamotDirection): Promise<ModelBuffers> => {
-	const roles = await selectRoleUrls(direction);
-
+	const roles = await selectRoles(direction);
 	const directionDir = join(CACHE_DIR, `${direction.from}-${direction.to}`);
 	await mkdir(directionDir, { recursive: true });
 
 	await Promise.all(
-		Object.entries(roles).map(async ([role, url]) => {
-			const target = join(directionDir, `${role}.bin`);
+		cacheFiles(roles).map(async ([fileName, url]) => {
+			const target = join(directionDir, fileName);
 			const existing = await readFile(target).catch(() => null);
 
 			// Absence is the expected cold-cache state; empty files refetch too.
@@ -152,20 +158,14 @@ export const getModelBuffers = async (direction: BergamotDirection): Promise<Mod
 		}),
 	);
 
-	await writeFile(join(directionDir, 'meta.json'), JSON.stringify({ urls: roles }, null, 2));
-
-	const readRole = async (role: string): Promise<ArrayBuffer> =>
-		toArrayBuffer(new Uint8Array(await readFile(join(directionDir, `${role}.bin`))));
-
-	const vocabCount = Object.keys(roles).filter((role) => role.startsWith('vocab-')).length;
+	const read = (fileName: string): Promise<Uint8Array> =>
+		readFile(join(directionDir, fileName));
 
 	return {
-		model: await readRole('model'),
-		shortlist: await readRole('shortlist'),
-		vocabs: await Promise.all(
-			Array.from({ length: vocabCount }, (_, index) => readRole(`vocab-${index}`)),
-		),
-		qualityModel: roles.qualityModel === undefined ? null : await readRole('qualityModel'),
+		model: await read('model.bin'),
+		shortlist: await read('shortlist.bin'),
+		vocabs: await Promise.all(roles.vocabs.map((_, index) => read(`vocab-${index}.bin`))),
+		qualityModel: roles.quality === undefined ? null : await read('qualityModel.bin'),
 	};
 };
 
@@ -211,9 +211,9 @@ export const loadRawModel = (
 	buffers: ModelBuffers,
 	configYaml: string = MARIAN_CONFIG_YAML,
 ): BergamotWasmTranslationModel => {
-	const aligned = (buffer: ArrayBuffer, alignmentSize: number): BergamotAlignedMemory => {
-		const memory = new wasm.AlignedMemory(buffer.byteLength, alignmentSize);
-		memory.getByteArrayView().set(new Int8Array(buffer));
+	const aligned = (bytes: Uint8Array, alignmentSize: number): BergamotAlignedMemory => {
+		const memory = new wasm.AlignedMemory(bytes.byteLength, alignmentSize);
+		memory.getByteArrayView().set(bytes);
 		return memory;
 	};
 
@@ -244,12 +244,7 @@ let bootPromise: Promise<SharedResources> | null = null;
 export const sharedResources = (): Promise<SharedResources> => {
 	if (!bootPromise) {
 		bootPromise = (async () => {
-			const file = await readFile(WORKER_WASM_PATH);
-			const wasmBinary: ArrayBuffer = file.buffer.slice(
-				file.byteOffset,
-				file.byteOffset + file.byteLength,
-			) as ArrayBuffer;
-			const wasm = await createBergamotModule({ wasmBinary });
+			const wasm = await createBergamotModule({ wasmBinary: await readWasmBytes() });
 			const buffers = await getModelBuffers(EN_RU);
 			const model = loadRawModel(wasm, buffers);
 			const service = new wasm.BlockingService({ cacheSize: 0 });

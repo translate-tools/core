@@ -178,9 +178,9 @@ describe('translation pipeline (en->ru)', () => {
 		const buffers = await getModelBuffers(EN_RU);
 		const wasm = await createBergamotModule({ wasmBinary: await readWasmBytes() });
 
-		const aligned = (buffer: ArrayBuffer, alignmentSize: number) => {
-			const memory = new wasm.AlignedMemory(buffer.byteLength, alignmentSize);
-			memory.getByteArrayView().set(new Int8Array(buffer));
+		const aligned = (bytes: Uint8Array, alignmentSize: number) => {
+			const memory = new wasm.AlignedMemory(bytes.byteLength, alignmentSize);
+			memory.getByteArrayView().set(bytes);
 			return memory;
 		};
 
