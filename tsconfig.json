@@ -32,5 +32,6 @@
 		"resolveJsonModule": true,
 		"types": ["node", "vitest/globals", "./types.d.ts"]
 	},
+	"exclude": ["packages/bergamot-wasm/tests"],
 	"include": ["**/*.ts", "*.mts"]
 }
