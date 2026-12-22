@@ -9,7 +9,6 @@ import {
 	loadRawModel,
 	MARIAN_CONFIG_YAML,
 	readWasmBytes,
-	RU_EN,
 	sharedResources,
 	TIMEOUT_MODEL_BOOT_MS,
 	TIMEOUT_PIVOT_MODELS_MS,
@@ -169,28 +168,36 @@ describe('translation pipeline (en->ru)', () => {
 });
 
 describe('chaining and resource hygiene', () => {
-	test('translateViaPivoting chains en->ru with ru->en', async () => {
+	test('translateViaPivoting chains three languages: de->en->ru', async () => {
+		// Shared module supplies the second leg (en->ru); only de->en is new.
 		const { wasm, model, service } = await sharedResources();
 
-		const reverseBuffers = await getModelBuffers(RU_EN);
-		const reverseModel = loadRawModel(wasm, reverseBuffers);
-		onTestFinished(() => reverseModel.delete());
+		const germanToEnglish = loadRawModel(wasm, await getModelBuffers({ from: 'de', to: 'en' }));
+		onTestFinished(() => germanToEnglish.delete());
+
+		// Two sentences with quotes, an em dash and digits: segmentation and
+		// UTF-8 handling under a chained pipeline.
+		const source =
+			'Im Mai 2024 erschien "Version 3.0" — ein großes Ereignis für das Team! ' +
+			'Kunden in ganz Europa übersetzen jetzt schneller und zuverlässiger.';
 
 		const input = new wasm.VectorString();
-		input.push_back('Hello world');
+		input.push_back(source);
 
 		const options = new wasm.VectorResponseOptions();
 		options.push_back({ alignment: false, html: false, qualityScores: false });
 
-		const responses = service.translateViaPivoting(model, reverseModel, input, options);
+		const responses = service.translateViaPivoting(germanToEnglish, model, input, options);
 		onTestFinished(() => {
 			responses.delete();
 			input.delete();
 			options.delete();
 		});
 
-		// Leaked Cyrillic betrays a broken composition.
-		expect(responses.get(0).getTranslatedText()).not.toMatch(CYRILLIC);
+		// The final leg targets Russian: Cyrillic output proves the chain ran
+		// through English instead of serving the German source back.
+		expect(responses.get(0).getOriginalText()).toBe(source);
+		expect(responses.get(0).getTranslatedText()).toMatch(CYRILLIC);
 	}, TIMEOUT_PIVOT_MODELS_MS);
 
 	test('every handle frees cleanly and translation stays healthy afterwards', async () => {
