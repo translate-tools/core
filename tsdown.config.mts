@@ -60,5 +60,12 @@ export default defineConfig([
 		outDir: 'dist/esm',
 		clean: false,
 		onSuccess: writeDistPackageMetadata,
+		deps: {
+			// `platform: 'neutral'` makes no runtime assumptions, so the resolver
+			// cannot resolve `node:` built-ins (UNRESOLVED_IMPORT warnings). The
+			// Node-only modules behind `Bergamot/node` rely on them at runtime;
+			// externalize them up front — output is unchanged, warnings disappear.
+			neverBundle: [/^node:/],
+		},
 	},
 ]);
