@@ -121,8 +121,16 @@ describe('BergamotTranslator', () => {
 			/No model route available/,
 		);
 	});
+});
 
-	test('Works completely offline from disk cache and reports availability via canTranslate', async () => {
+describe('Works completely offline from disk cache', () => {
+	beforeAll(async () => {
+		const { modelProvider } = createCachedTestBergamotTranslator();
+
+		await modelProvider.getModel({ from: 'en', to: 'ru' });
+	});
+
+	test('Cached models can be used offline', async () => {
 		const { translator: offlineTranslator } = createOfflineTestBergamotTranslator();
 
 		try {
