@@ -14,7 +14,7 @@ as `anylang`; dual-tree build via tsdown (unbundled, `.d.ts`, sourcemaps):
   `Bergamot` — the local-WASM subsystem, documented in
   [src/translators/Bergamot/README.md](src/translators/Bergamot/README.md).
 - `src/utils/` — shared utilities (`fetcher`, …).
-- `examples/smoke/` — clean-room smoke cases (5) that run the packed
+- `examples/smoke/` — clean-room smoke cases (6) that run the packed
   tarball inside Docker via `npm run test:package`.
 
 ## Cross-cutting principles
@@ -47,7 +47,7 @@ Definition of done (mirrors `.clinerules/general.md`):
 3. `npm run build` — then check worker-chunk placement in `dist/` and
    `dist/esm/`.
 4. `npm run test:package` — rebuilds, packs `dist/` into a tarball, runs
-   publint, then the 5 Docker smoke cases (`examples/smoke/`).
+   publint, then the 6 Docker smoke cases (`examples/smoke/`).
 
 ## Roadmap (proposed — not yet implemented)
 

@@ -5,6 +5,7 @@ import path from 'node:path';
 const WORK_DIR = process.cwd();
 const PKG_TGZ = '/pkg/anylang.tgz';
 const CASES_DIR = path.join(WORK_DIR, 'cases');
+const TSX_BIN = path.join(WORK_DIR, 'node_modules', '.bin', 'tsx');
 
 if (!existsSync(PKG_TGZ)) {
 	console.error(`Expected packed archive at ${PKG_TGZ}`);
@@ -22,7 +23,7 @@ const caseNames = readdirSync(CASES_DIR, { withFileTypes: true })
 	.map((entry) => entry.name)
 	.sort();
 
-const entryCandidates = ['run.mjs', 'index.mjs', 'index.cjs'];
+const entryCandidates = ['run.mjs', 'run.ts', 'index.mjs', 'index.ts', 'index.cjs'];
 let failed = 0;
 
 for (const caseName of caseNames) {
@@ -36,7 +37,8 @@ for (const caseName of caseNames) {
 
 	console.log(`\n==> Running smoke case: ${caseName} (${entry})`);
 	try {
-		execFileSync('node', [entry], { cwd: caseDir, stdio: 'inherit' });
+		const command = entry.endsWith('.ts') ? TSX_BIN : 'node';
+		execFileSync(command, [entry], { cwd: caseDir, stdio: 'inherit' });
 		console.log(`PASS ${caseName}`);
 	} catch (error) {
 		failed += 1;

@@ -22,7 +22,11 @@ Run from the repository root:
 Create a new subdirectory under `examples/smoke/cases/` (e.g. `04-my-feature/`) containing one of:
 
 - `run.mjs` — executed via `node run.mjs` (for multi-step cases such as bundler + browser tests)
+- `run.ts` — executed via `tsx run.ts` (TypeScript)
 - `index.mjs` — executed via `node index.mjs` (ESM)
+- `index.ts` — executed via `tsx index.ts` (TypeScript)
 - `index.cjs` — executed via `node index.cjs` (CommonJS)
+
+TypeScript cases run with the workspace `tsx` dependency declared in `examples/smoke/package.json`.
 
 `examples/smoke/run-all.mjs` automatically discovers and executes every case directory in alphabetical order; no registration is required.
