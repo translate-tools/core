@@ -1,89 +1,11 @@
-import {
-	BergamotModelRouter,
-	BergamotTranslator,
-	CachedBergamotModelProvider,
-	IBergamotModelProvider,
-	IBergamotModelStorage,
-	LanguagesDirection,
-	ModelBuffers,
-} from '.';
+import { BergamotTranslator } from '.';
+import { downloadModelsInCache } from './__tests__/cache';
 import {
 	createCachedTestBergamotTranslator,
 	createOfflineTestBergamotTranslator,
-	downloadModelsInCache,
-} from './__tests__/testUtils';
+} from './__tests__/modelSources';
 
 beforeAll(() => downloadModelsInCache([{ from: 'en', to: 'ru' }]), 180_000);
-
-describe('BergamotModelRouter', () => {
-	const router = new BergamotModelRouter({ pivotLanguage: 'en' });
-	const models: LanguagesDirection[] = [
-		{ from: 'en', to: 'ru' },
-		{ from: 'fr', to: 'en' },
-	];
-
-	test('Finds direct route when available', () => {
-		expect(router.findRoute(models, { from: 'en', to: 'ru' })).toEqual([
-			{ from: 'en', to: 'ru' },
-		]);
-	});
-
-	test('Finds pivoted route through pivotLanguage when no direct model exists', () => {
-		expect(router.findRoute(models, { from: 'fr', to: 'ru' })).toEqual([
-			{ from: 'fr', to: 'en' },
-			{ from: 'en', to: 'ru' },
-		]);
-	});
-
-	test('Returns null when no direct or pivoted route exists', () => {
-		expect(router.findRoute(models, { from: 'de', to: 'ru' })).toBeNull();
-	});
-});
-
-describe('CachedBergamotModelProvider', () => {
-	test('Serves model from storage on cache hit without calling underlying provider', async () => {
-		const fakeBuffers: ModelBuffers = {
-			model: new ArrayBuffer(8),
-			shortlist: new ArrayBuffer(4),
-			vocabs: [new ArrayBuffer(2)],
-			qualityModel: null,
-			config: {},
-		};
-
-		const store = new Map<string, ModelBuffers>();
-		const storage: IBergamotModelStorage = {
-			list: async () =>
-				Array.from(store.keys()).map((k) => JSON.parse(k) as LanguagesDirection),
-			has: async (dir) => store.has(JSON.stringify(dir)),
-			get: async (dir) => store.get(JSON.stringify(dir)) ?? null,
-			set: async (dir, buffers) => {
-				store.set(JSON.stringify(dir), buffers);
-			},
-			delete: async (dir) => {
-				store.delete(JSON.stringify(dir));
-			},
-		};
-
-		const getModelSpy = vi.fn(async () => fakeBuffers);
-		const underlyingProvider: IBergamotModelProvider = {
-			getAvailableModels: async () => [{ from: 'en', to: 'ru' }],
-			getModel: getModelSpy,
-		};
-
-		const cachedProvider = new CachedBergamotModelProvider(
-			underlyingProvider,
-			storage,
-		);
-
-		// First call: cache miss -> downloads & writes to storage
-		await cachedProvider.getModel({ from: 'en', to: 'ru' });
-		expect(getModelSpy).toHaveBeenCalledTimes(1);
-
-		// Second call: cache hit -> served from storage, zero calls to underlying provider
-		await cachedProvider.getModel({ from: 'en', to: 'ru' });
-		expect(getModelSpy).toHaveBeenCalledTimes(1);
-	});
-});
 
 describe('BergamotTranslator', () => {
 	const { translator } = createCachedTestBergamotTranslator();

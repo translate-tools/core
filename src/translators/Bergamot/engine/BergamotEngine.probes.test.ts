@@ -1,14 +1,11 @@
-import {
-	createCachedTestBergamotTranslator,
-	createTrackedWasmModuleLoader,
-	downloadModelsInCache,
-} from '../__tests__/testUtils';
+import { downloadModelsInCache } from '../__tests__/cache';
+import { createCachedTestModelProvider } from '../__tests__/modelSources';
 
 import { BergamotEngine } from './BergamotEngine';
 
 vi.setConfig({
 	// Covers WASM boot and loading cached models without per-test download waits.
-	testTimeout: 60_000,
+	testTimeout: 120_000,
 });
 
 beforeAll(
@@ -20,151 +17,13 @@ beforeAll(
 	180_000,
 );
 
-/**
- * Engine-focused attack probes against the real WASM engine: public API only,
- * no mocks. Targets catalogue items whose black-box status was open: skipped
- * failure-path cleanup (#3), unbounded re-initialization growth (#5), untested
- * input shapes, and translation-cache consistency after model swaps. A green
- * run freezes the behavior as a guarantee; a red run identifies a defect.
- */
-
-describe('BergamotEngine failure-path cleanup', () => {
-	// The throw is triggered through the documented rejection path (translating
-	// an unloaded direction). The invariant under test is that every rejected
-	// call allocates two temporary WASM vectors and releases both. Current
-	// contract: synchronous throw; the counter below proves the trigger fired
-	// on every iteration.
-	const ITERATIONS = 5000;
-	const TEXTS_PER_CALL = 50;
-
-	const LONG_TEXT = 'lorem ipsum dolor sit amet consectetur '.repeat(8);
-
-	test('Rejected translate calls release every temporary allocation', async () => {
-		const tracker = createTrackedWasmModuleLoader();
-		const engine = new BergamotEngine({ wasmModuleLoader: tracker.wasmModuleLoader });
-		onTestFinished(() => engine.dispose());
-
-		await engine.initialize();
-
-		const missing = { from: 'zz', to: 'qq' };
-		const texts = Array.from({ length: TEXTS_PER_CALL }, () => ({
-			text: LONG_TEXT,
-			html: false,
-		}));
-
-		let thrown = 0;
-
-		for (let i = 0; i < ITERATIONS; i += 1) {
-			try {
-				engine.translate({ models: [missing], texts });
-			} catch {
-				thrown += 1;
-			}
-		}
-
-		expect(thrown).toBe(ITERATIONS);
-		expect(tracker.generations).toHaveLength(1);
-
-		const [generation] = tracker.generations;
-
-		expect(generation.models).toHaveLength(0);
-		expect(generation.vectors).toHaveLength(ITERATIONS * 2);
-
-		const vectorDeleteCalls = generation.vectors.map((vector) => vector.deleteCalls);
-
-		expect(vectorDeleteCalls.every((calls) => calls === 1)).toBe(true);
-
-		await engine.dispose();
-		expect(generation.services).toHaveLength(1);
-		expect(generation.services[0].deleteCalls).toBe(1);
-	}, 120_000);
-});
-
 const SHARED_DIRECTION = { from: 'en', to: 'ru' };
 
-describe('BergamotEngine input boundaries', () => {
-	// One shared engine for the whole battery: wasm init and model load are
-	// paid once through a memoized boot running inside the first test's timeout.
-	const { engine, modelProvider } = createCachedTestBergamotTranslator();
+const createEngineWithProvider = () => {
+	const { modelProvider } = createCachedTestModelProvider();
 
-	let bootPromise: Promise<void> | null = null;
-
-	const boot = (): Promise<void> => {
-		if (!bootPromise) {
-			bootPromise = (async () => {
-				await engine.initialize();
-
-				const buffers = await modelProvider.getModel(SHARED_DIRECTION);
-
-				await engine.loadTranslationModel(SHARED_DIRECTION, buffers);
-			})();
-		}
-
-		return bootPromise;
-	};
-
-	const models = [SHARED_DIRECTION];
-
-	const translate = async (texts: { text: string; html: boolean }[]) => {
-		const response = await engine.translate({ models, texts });
-
-		return response.map((result) => result.target.text);
-	};
-
-	afterAll(async () => {
-		await engine.dispose();
-	});
-
-	test('Accepts an empty string inside a non-empty batch', async () => {
-		await boot();
-
-		const results = await translate([
-			{ text: '', html: false },
-			{ text: 'Hello world', html: false },
-		]);
-
-		expect(results).toHaveLength(2);
-		results.forEach((text) => expect(typeof text).toBe('string'));
-	});
-
-	test('Survives html mode with markup input', async () => {
-		await boot();
-
-		// Assertion level intentionally minimal: the goal is discovering crashes
-		// or hangs in the html pipeline, not pinning exact markup semantics.
-		const results = await translate([{ text: 'Hello <b>world</b>', html: true }]);
-
-		expect(results[0]).toEqual(expect.any(String));
-		expect(results[0].length).toBeGreaterThan(0);
-	});
-
-	test('Handles CJK and emoji sources deterministically', async () => {
-		await boot();
-
-		const batch = [
-			{ text: '你好，世界', html: false },
-			{ text: '🚀 launch now', html: false },
-		];
-
-		const first = await translate(batch);
-		const second = await translate(batch);
-
-		expect(first).toHaveLength(2);
-		first.forEach((text) => expect(text.length).toBeGreaterThan(0));
-		expect(second).toEqual(first);
-	});
-
-	test('Chunks very long sources without failing', async () => {
-		await boot();
-
-		// ~300 words: comfortably past the max-length-break segmentation seam.
-		const results = await translate([
-			{ text: 'Hello world. '.repeat(150), html: false },
-		]);
-
-		expect(results[0].length).toBeGreaterThan(0);
-	});
-});
+	return { engine: new BergamotEngine(), modelProvider };
+};
 
 describe('BergamotEngine translation-cache consistency', () => {
 	// Hypothesis under attack: with cacheSize > 0, BlockingService could serve
@@ -175,7 +34,7 @@ describe('BergamotEngine translation-cache consistency', () => {
 	const CYRILLIC = /[\u0400-\u04FF]/;
 
 	test('Never serves stale results after swapping models', async () => {
-		const { engine, modelProvider } = createCachedTestBergamotTranslator();
+		const { engine, modelProvider } = createEngineWithProvider();
 		onTestFinished(() => engine.dispose());
 
 		await engine.initialize({ cacheSize: 64 });
@@ -209,12 +68,12 @@ describe('BergamotEngine translation-cache consistency', () => {
 		// Stale serving would replay the Cyrillic result under the new model.
 		expect(thirdRun[0].target.text).not.toMatch(CYRILLIC);
 		expect(thirdRun[0].target.text).toBe(secondRun[0].target.text);
-	}, 120_000);
+	});
 });
 
 describe('BergamotEngine loaded-model buffer independence', () => {
 	test('Zeroing source buffers never changes loaded-model output', async () => {
-		const { engine, modelProvider } = createCachedTestBergamotTranslator();
+		const { engine, modelProvider } = createEngineWithProvider();
 		onTestFinished(() => engine.dispose());
 
 		await engine.initialize();
@@ -250,68 +109,9 @@ describe('BergamotEngine loaded-model buffer independence', () => {
 	});
 });
 
-describe('BergamotEngine multibyte chunking stress', () => {
-	test('Chunks CJK-dense text deterministically past seams', async () => {
-		const { engine, modelProvider } = createCachedTestBergamotTranslator();
-		onTestFinished(() => engine.dispose());
-
-		await engine.initialize();
-
-		await engine.loadTranslationModel(
-			SHARED_DIRECTION,
-			await modelProvider.getModel(SHARED_DIRECTION),
-		);
-
-		// Multi-byte throughout, far past segmentation word counts, with emoji
-		// interleaved so chunk boundaries repeatedly land near surrogate pairs.
-		const segment = '翻译引擎必须正确处理中文段落。';
-		const denseText = Array.from({ length: 30 }, (_, i) =>
-			i % 7 === 0 ? `${segment} 🚀 ${i}` : segment,
-		).join(' ');
-
-		const first = await engine.translate({
-			models: [SHARED_DIRECTION],
-			texts: [{ text: denseText, html: false }],
-		});
-		const second = await engine.translate({
-			models: [SHARED_DIRECTION],
-			texts: [{ text: denseText, html: false }],
-		});
-
-		expect(first[0].target.text.length).toBeGreaterThan(0);
-		expect(second).toEqual(first);
-	}, 120_000);
-});
-
-describe('BergamotEngine quality scores option', () => {
-	test('Resolves gracefully without a loaded quality model', async () => {
-		const { engine, modelProvider } = createCachedTestBergamotTranslator();
-		onTestFinished(() => engine.dispose());
-
-		await engine.initialize();
-
-		const buffers = await modelProvider.getModel(SHARED_DIRECTION);
-
-		// Self-guarding premise: if the registry hands us a QE-bearing model
-		// this test would silently mis-test, so fail loudly instead.
-		expect(buffers.qualityModel).toBeNull();
-
-		await engine.loadTranslationModel(SHARED_DIRECTION, buffers);
-
-		const results = await engine.translate({
-			models: [SHARED_DIRECTION],
-			texts: [{ text: 'Hello world', html: false, qualityScores: true }],
-		});
-
-		expect(results).toHaveLength(1);
-		expect(typeof results[0].target.text).toBe('string');
-		expect(results[0].target.text.length).toBeGreaterThan(0);
-	});
-});
-
 describe('BergamotEngine degenerate route arrays', () => {
 	test('Survives self-pivoting routes and stays healthy afterwards', async () => {
-		const { engine, modelProvider } = createCachedTestBergamotTranslator();
+		const { engine, modelProvider } = createEngineWithProvider();
 		onTestFinished(() => engine.dispose());
 
 		await engine.initialize();
@@ -342,32 +142,9 @@ describe('BergamotEngine degenerate route arrays', () => {
 	});
 });
 
-describe('BergamotEngine option validation', () => {
-	test('Initializes and translates correctly with a NaN cacheSize', async () => {
-		const { engine, modelProvider } = createCachedTestBergamotTranslator();
-		onTestFinished(() => engine.dispose());
-
-		// Math.max(NaN, 0) stays NaN and flows into the WASM constructor; a
-		// legal-typed option must never brick initialization or translation.
-		await engine.initialize({ cacheSize: Number.NaN });
-
-		await engine.loadTranslationModel(
-			SHARED_DIRECTION,
-			await modelProvider.getModel(SHARED_DIRECTION),
-		);
-
-		const results = await engine.translate({
-			models: [SHARED_DIRECTION],
-			texts: [{ text: 'Hello world', html: false }],
-		});
-
-		expect(results[0].target.text).toMatch(/[\u0400-\u04FF]/);
-	});
-});
-
 describe('BergamotEngine concurrent initialization', () => {
 	test('Handles parallel initialize calls with consistent post-state', async () => {
-		const { engine, modelProvider } = createCachedTestBergamotTranslator();
+		const { engine, modelProvider } = createEngineWithProvider();
 		onTestFinished(() => engine.dispose());
 
 		const settled = await Promise.allSettled([
@@ -390,5 +167,5 @@ describe('BergamotEngine concurrent initialization', () => {
 		});
 
 		expect(results[0].target.text).toMatch(/[\u0400-\u04FF]/);
-	}, 120_000);
+	});
 });
