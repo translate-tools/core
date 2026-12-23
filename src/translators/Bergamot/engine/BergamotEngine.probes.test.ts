@@ -1,7 +1,10 @@
 import {
 	createCachedTestBergamotTranslator,
+	createTrackedWasmModuleLoader,
 	downloadModelsInCache,
 } from '../__tests__/testUtils';
+
+import { BergamotEngine } from './BergamotEngine';
 
 vi.setConfig({
 	// Covers WASM boot and loading cached models without per-test download waits.
@@ -23,26 +26,22 @@ beforeAll(
  * failure-path cleanup (#3), unbounded re-initialization growth (#5), untested
  * input shapes, and translation-cache consistency after model swaps. A green
  * run freezes the behavior as a guarantee; a red run identifies a defect.
- *
- * Describe order matters: the failure-path probe must run BEFORE the re-init
- * hammer, whose orphaned instances raise the WASM heap high-water mark that
- * could otherwise absorb (and mask) the failure-path leak signal.
  */
 
 describe('BergamotEngine failure-path cleanup', () => {
-	// Known limitation, stated openly: the throw is triggered through the
-	// documented rejection path (translating an unloaded direction). The
-	// invariant under test is that rejected calls never accumulate unfreed
-	// WASM vectors. Current contract: synchronous throw; the counter below
-	// proves the trigger fired on every iteration.
+	// The throw is triggered through the documented rejection path (translating
+	// an unloaded direction). The invariant under test is that every rejected
+	// call allocates two temporary WASM vectors and releases both. Current
+	// contract: synchronous throw; the counter below proves the trigger fired
+	// on every iteration.
 	const ITERATIONS = 5000;
 	const TEXTS_PER_CALL = 50;
-	const STABLE_RSS_DELTA_BYTES = 24 * 1024 * 1024;
 
 	const LONG_TEXT = 'lorem ipsum dolor sit amet consectetur '.repeat(8);
 
 	test('Rejected translate calls release every temporary allocation', async () => {
-		const { engine } = createCachedTestBergamotTranslator();
+		const tracker = createTrackedWasmModuleLoader();
+		const engine = new BergamotEngine({ wasmModuleLoader: tracker.wasmModuleLoader });
 		onTestFinished(() => engine.dispose());
 
 		await engine.initialize();
@@ -53,7 +52,6 @@ describe('BergamotEngine failure-path cleanup', () => {
 			html: false,
 		}));
 
-		const rssBefore = process.memoryUsage().rss;
 		let thrown = 0;
 
 		for (let i = 0; i < ITERATIONS; i += 1) {
@@ -65,9 +63,20 @@ describe('BergamotEngine failure-path cleanup', () => {
 		}
 
 		expect(thrown).toBe(ITERATIONS);
-		expect(process.memoryUsage().rss - rssBefore).toBeLessThan(
-			STABLE_RSS_DELTA_BYTES,
-		);
+		expect(tracker.generations).toHaveLength(1);
+
+		const [generation] = tracker.generations;
+
+		expect(generation.models).toHaveLength(0);
+		expect(generation.vectors).toHaveLength(ITERATIONS * 2);
+
+		const vectorDeleteCalls = generation.vectors.map((vector) => vector.deleteCalls);
+
+		expect(vectorDeleteCalls.every((calls) => calls === 1)).toBe(true);
+
+		await engine.dispose();
+		expect(generation.services).toHaveLength(1);
+		expect(generation.services[0].deleteCalls).toBe(1);
 	}, 120_000);
 });
 

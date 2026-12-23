@@ -8,9 +8,11 @@ import type {
 import { LanguagesDirection, ModelBuffers } from '../types';
 import { buildMarianConfig } from './modelConfig';
 import {
+	BergamotEngineDependencies,
 	BergamotEngineOptions,
 	BergamotTranslateRequest,
 	BergamotTranslateResult,
+	BergamotWasmModuleLoader,
 	IBergamotEngine,
 } from './types';
 import { loadBergamotWasmModule } from './wasmLoader';
@@ -20,19 +22,36 @@ import { YAML } from './YAML';
  * In-process Bergamot WASM engine that works in both Node.js and browsers.
  */
 export class BergamotEngine implements IBergamotEngine {
-	private options: BergamotEngineOptions = {};
+	private readonly wasmModuleLoader: BergamotWasmModuleLoader;
 	private models = new Map<string, BergamotWasmTranslationModel>();
 	private module: BergamotEmscriptenModule | null = null;
 	private service: BergamotBlockingService | null = null;
 
-	public async initialize(options?: BergamotEngineOptions): Promise<void> {
-		this.options = options ?? {};
-		this.models = new Map();
+	constructor(dependencies: BergamotEngineDependencies = {}) {
+		this.wasmModuleLoader = dependencies.wasmModuleLoader ?? loadBergamotWasmModule;
+	}
 
-		this.module = await loadBergamotWasmModule(this.options);
-		this.service = new this.module.BlockingService({
-			cacheSize: Math.max(this.options.cacheSize ?? 0, 0),
+	public async initialize(options?: BergamotEngineOptions): Promise<void> {
+		const nextOptions = options ?? {};
+		const module = await this.wasmModuleLoader(nextOptions);
+		const service = new module.BlockingService({
+			cacheSize: Math.max(nextOptions.cacheSize ?? 0, 0),
 		});
+
+		const previousModels = [...this.models.values()];
+		const previousService = this.service;
+
+		this.models = new Map();
+		this.module = module;
+		this.service = service;
+
+		// Dispose the superseded generation after the swap. Concurrent
+		// initialize() calls each dispose whichever generation is current when
+		// they complete, so the final surviving generation stays intact.
+		for (const model of previousModels) {
+			model.delete();
+		}
+		previousService?.delete();
 	}
 
 	public hasTranslationModel({ from, to }: LanguagesDirection): Promise<boolean> {

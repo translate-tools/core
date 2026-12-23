@@ -1,3 +1,5 @@
+import type { BergamotEmscriptenModule } from '@anylang/bergamot-wasm';
+
 import { LanguagesDirection, ModelBuffers } from '../types';
 
 export type BergamotEngineOptions = {
@@ -16,6 +18,15 @@ export type BergamotEngineOptions = {
 	 * URL to `bergamot-translator-worker.wasm` (primarily for browser environments).
 	 */
 	wasmUrl?: string;
+};
+
+export type BergamotWasmModuleLoader = (
+	options: BergamotEngineOptions,
+) => Promise<BergamotEmscriptenModule>;
+
+export type BergamotEngineDependencies = {
+	/** Defaults to the bundled WASM module loader. */
+	wasmModuleLoader?: BergamotWasmModuleLoader;
 };
 
 export type BergamotTranslateTextInput = {

@@ -1,7 +1,11 @@
 import {
 	createCachedTestBergamotTranslator,
+	createTrackedWasmModuleLoader,
 	downloadModelsInCache,
+	getModelBuffersByteLength,
 } from '../__tests__/testUtils';
+
+import { BergamotEngine } from './BergamotEngine';
 
 beforeAll(
 	() =>
@@ -19,26 +23,23 @@ beforeAll(
  * holds under ANY agreed fix policy, so the suite stays frozen across fixes.
  */
 describe('BergamotEngine resource-safety regressions', () => {
-	// Each duplicate load allocates roughly one model-sized WASM copy that is
-	// never freed. The threshold leaves headroom for one legitimately retained
-	// model; calibrate on the first red run if machines disagree.
 	const RELOAD_ITERATIONS = 10;
-	const STABLE_RSS_DELTA_BYTES = 200 * 1024 * 1024;
 
 	test('Keeps memory bounded across repeated loads of one model', async () => {
-		const { engine, modelProvider } = createCachedTestBergamotTranslator();
+		const tracker = createTrackedWasmModuleLoader();
+		const engine = new BergamotEngine({ wasmModuleLoader: tracker.wasmModuleLoader });
+		const { modelProvider } = createCachedTestBergamotTranslator({ engine });
 		onTestFinished(() => engine.dispose());
 
 		await engine.initialize();
 
 		const direction = { from: 'en', to: 'ru' };
 		const buffers = await modelProvider.getModel(direction);
+		const generationBytes = getModelBuffersByteLength(buffers);
 
-		// Legitimate first load; the baseline is taken afterwards so only
-		// incremental growth from duplicate loads counts.
+		// Legitimate first load; every subsequent load replaces the previous one.
 		await engine.loadTranslationModel(direction, buffers);
 
-		const rssBefore = process.memoryUsage().rss;
 		let settled = 0;
 
 		for (let i = 0; i < RELOAD_ITERATIONS; i += 1) {
@@ -53,9 +54,25 @@ describe('BergamotEngine resource-safety regressions', () => {
 		}
 
 		expect(settled).toBe(RELOAD_ITERATIONS);
-		expect(process.memoryUsage().rss - rssBefore).toBeLessThan(
-			STABLE_RSS_DELTA_BYTES,
+		expect(tracker.generations).toHaveLength(1);
+
+		const [generation] = tracker.generations;
+		const totalLoads = RELOAD_ITERATIONS + 1;
+
+		expect(generation.models).toHaveLength(totalLoads);
+		expect(generation.allocatedBytes).toBe(generationBytes * totalLoads);
+		expect(generation.models.filter((model) => model.deleteCalls === 0)).toHaveLength(
+			1,
 		);
+		expect(generation.models.filter((model) => model.deleteCalls === 1)).toHaveLength(
+			RELOAD_ITERATIONS,
+		);
+
+		await engine.dispose();
+
+		expect(generation.models.every((model) => model.deleteCalls === 1)).toBe(true);
+		expect(generation.services).toHaveLength(1);
+		expect(generation.services[0].deleteCalls).toBe(1);
 	}, 240_000);
 
 	test('Rejects requests naming more than two translation models', async () => {
