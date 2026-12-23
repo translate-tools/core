@@ -1,17 +1,17 @@
-import { LanguagesDirection } from '../../types';
-import { LegacyBergamotRegistryProvider } from './LegacyBergamotRegistryProvider';
-import { MozillaBergamotRegistryProvider } from './MozillaBergamotRegistryProvider';
+import { TranslationDirection } from '../../types';
+import { BergamotLegacyRegistryProvider } from './BergamotLegacyRegistryProvider';
+import { BergamotMozillaRegistryProvider } from './BergamotMozillaRegistryProvider';
 import { IBergamotRegistryProvider } from './types';
 
 const models: {
 	name: string;
 	create(): IBergamotRegistryProvider;
-	expectedLanguagePairs: LanguagesDirection[];
+	expectedLanguagePairs: TranslationDirection[];
 }[] = [
 	{
-		name: 'MozillaBergamotRegistryProvider',
+		name: 'BergamotMozillaRegistryProvider',
 		create() {
-			return new MozillaBergamotRegistryProvider();
+			return new BergamotMozillaRegistryProvider();
 		},
 		expectedLanguagePairs: [
 			{ from: 'en', to: 'ru' },
@@ -21,9 +21,9 @@ const models: {
 		],
 	},
 	{
-		name: 'LegacyBergamotRegistryProvider',
+		name: 'BergamotLegacyRegistryProvider',
 		create() {
-			return new LegacyBergamotRegistryProvider();
+			return new BergamotLegacyRegistryProvider();
 		},
 		expectedLanguagePairs: [
 			{ from: 'en', to: 'ru' },

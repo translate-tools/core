@@ -9,7 +9,7 @@ import {
 	RegistryTranslationModel,
 } from './types';
 
-export const DEFAULT_BERGAMOT_REGISTRY_URL =
+export const DEFAULT_LEGACY_REGISTRY_URL =
 	'https://bergamot.s3.amazonaws.com/models/index.json';
 
 // Language-direction registry key schema, e.g. 'enru' or 'en-ru'.
@@ -56,8 +56,8 @@ function parseDirection(key: string): { from: string; to: string } {
 	};
 }
 
-export type LegacyBergamotRegistryProviderOptions = {
-	/** Defaults to `DEFAULT_BERGAMOT_REGISTRY_URL`. */
+export type BergamotLegacyRegistryProviderOptions = {
+	/** Defaults to `DEFAULT_LEGACY_REGISTRY_URL`. */
 	registryUrl?: string;
 
 	/** Defaults to `basicFetcher`. */
@@ -70,13 +70,13 @@ export type LegacyBergamotRegistryProviderOptions = {
 	baseUrl?: string;
 };
 
-export class LegacyBergamotRegistryProvider implements IBergamotRegistryProvider {
+export class BergamotLegacyRegistryProvider implements IBergamotRegistryProvider {
 	private readonly registryUrl: string;
 	private readonly baseUrl: string;
 	private readonly fetcher: Fetcher;
 
-	constructor(options: LegacyBergamotRegistryProviderOptions = {}) {
-		this.registryUrl = options.registryUrl ?? DEFAULT_BERGAMOT_REGISTRY_URL;
+	constructor(options: BergamotLegacyRegistryProviderOptions = {}) {
+		this.registryUrl = options.registryUrl ?? DEFAULT_LEGACY_REGISTRY_URL;
 		this.baseUrl = options.baseUrl ?? new URL('.', this.registryUrl).toString();
 		this.fetcher = options.fetcher ?? basicFetcher;
 	}

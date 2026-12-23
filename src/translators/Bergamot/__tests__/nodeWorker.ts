@@ -9,7 +9,7 @@ import { Worker } from 'node:worker_threads';
  * CJS-format worker entry, so `--require` is the only mechanism that works.
  *
  * Composable by design: pass it as `createWorker` to
- * `NodeWorkerBergamotEngine`. Tests execute the real sources with zero build
+ * `BergamotNodeWorkerEngine`. Tests execute the real sources with zero build
  * step and never touch `dist/`.
  */
 export const createTestNodeWorker = (): Worker =>

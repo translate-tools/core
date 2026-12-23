@@ -1,8 +1,8 @@
 const assert = require('node:assert/strict');
-const { NodeBergamotTranslator } = require('anylang/translators/Bergamot/node');
+const { BergamotNodeTranslator } = require('anylang/translators/Bergamot/node');
 
 async function main() {
-	const translator = new NodeBergamotTranslator();
+	const translator = new BergamotNodeTranslator();
 
 	try {
 		const translated = await translator.translate('Hello world', 'en', 'ru');

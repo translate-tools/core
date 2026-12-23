@@ -1,6 +1,6 @@
 import { BergamotTranslator } from '../Bergamot';
 import { createTestNodeWorker } from '../Bergamot/__tests__/nodeWorker';
-import { NodeWorkerBergamotEngine } from '../Bergamot/node';
+import { BergamotNodeWorkerEngine } from '../Bergamot/node';
 import { GoogleTranslator } from '../GoogleTranslator';
 import { TranslatorConstructor } from '../Translator';
 import { getTranslatorsScore } from './benchmark';
@@ -33,7 +33,7 @@ const translators: TranslatorConstructor[] = [
 	GoogleTranslator,
 	class extends BergamotTranslator {
 		constructor() {
-			super(new NodeWorkerBergamotEngine({ createWorker: createTestNodeWorker }));
+			super(new BergamotNodeWorkerEngine({ createWorker: createTestNodeWorker }));
 		}
 	},
 ];

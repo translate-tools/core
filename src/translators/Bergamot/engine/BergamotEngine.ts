@@ -5,7 +5,7 @@ import type {
 	BergamotWasmTranslationModel,
 } from '@anylang/bergamot-wasm';
 
-import { LanguagesDirection, ModelBuffers } from '../types';
+import { ModelBuffers, TranslationDirection } from '../types';
 import { buildMarianConfig } from './modelConfig';
 import {
 	BergamotEngineDependencies,
@@ -54,13 +54,13 @@ export class BergamotEngine implements IBergamotEngine {
 		previousService?.delete();
 	}
 
-	public hasTranslationModel({ from, to }: LanguagesDirection): Promise<boolean> {
+	public hasTranslationModel({ from, to }: TranslationDirection): Promise<boolean> {
 		const key = JSON.stringify({ from, to });
 		return Promise.resolve(this.models.has(key));
 	}
 
 	public loadTranslationModel(
-		{ from, to }: LanguagesDirection,
+		{ from, to }: TranslationDirection,
 		buffers: ModelBuffers,
 	): Promise<void> {
 		const wasmModule = this.getInitializedModule();
@@ -109,7 +109,7 @@ export class BergamotEngine implements IBergamotEngine {
 		return Promise.resolve();
 	}
 
-	public freeTranslationModel({ from, to }: LanguagesDirection): Promise<void> {
+	public freeTranslationModel({ from, to }: TranslationDirection): Promise<void> {
 		const key = JSON.stringify({ from, to });
 		const model = this.models.get(key);
 		if (!model) {

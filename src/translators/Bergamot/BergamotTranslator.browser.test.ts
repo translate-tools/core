@@ -1,16 +1,16 @@
 import wasmUrl from '@anylang/bergamot-wasm/wasm?url';
 
 import {
+	BergamotCachedModelProvider,
 	BergamotEngine,
+	BergamotMemoryModelStorage,
+	BergamotRegistryModelProvider,
 	BergamotTranslator,
-	CachedBergamotModelProvider,
-	MemoryModelStorage,
-	RegistryBergamotModelProvider,
 } from '.';
 
-const modelProvider = new CachedBergamotModelProvider(
-	new RegistryBergamotModelProvider(),
-	new MemoryModelStorage(),
+const modelProvider = new BergamotCachedModelProvider(
+	new BergamotRegistryModelProvider(),
+	new BergamotMemoryModelStorage(),
 );
 
 beforeAll(() => modelProvider.getModel({ from: 'en', to: 'ru' }), 180_000);

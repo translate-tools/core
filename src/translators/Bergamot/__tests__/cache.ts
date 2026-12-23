@@ -1,12 +1,12 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
-import { FileSystemModelStorage } from '../model/storage/FileSystemModelStorage';
+import { BergamotFileSystemModelStorage } from '../model/storage/BergamotFileSystemModelStorage';
 import {
-	CachedBergamotModelProvider,
-	LanguagesDirection,
-	MozillaBergamotRegistryProvider,
-	RegistryBergamotModelProvider,
+	BergamotCachedModelProvider,
+	BergamotMozillaRegistryProvider,
+	BergamotRegistryModelProvider,
+	TranslationDirection,
 } from '..';
 
 /**
@@ -34,14 +34,14 @@ export const findBergamotTestCacheDir = (startDir: string = __dirname): string =
 };
 
 export const downloadModelsInCache = async (
-	languages: LanguagesDirection[],
+	languages: TranslationDirection[],
 	cacheDir: string = findBergamotTestCacheDir(),
 ) => {
-	const storage = new FileSystemModelStorage(cacheDir);
+	const storage = new BergamotFileSystemModelStorage(cacheDir);
 
-	const modelProvider = new CachedBergamotModelProvider(
-		new RegistryBergamotModelProvider({
-			registryProvider: new MozillaBergamotRegistryProvider(),
+	const modelProvider = new BergamotCachedModelProvider(
+		new BergamotRegistryModelProvider({
+			registryProvider: new BergamotMozillaRegistryProvider(),
 		}),
 		storage,
 	);

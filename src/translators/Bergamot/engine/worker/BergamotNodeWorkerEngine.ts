@@ -1,6 +1,6 @@
 import { Worker } from 'node:worker_threads';
 
-import { LanguagesDirection, ModelBuffers } from '../../types';
+import { ModelBuffers, TranslationDirection } from '../../types';
 
 import {
 	BergamotEngineOptions,
@@ -8,14 +8,14 @@ import {
 	BergamotTranslateResult,
 	IBergamotEngine,
 } from '../types';
-import { nodeEndpoint } from './nodeEndpoint';
 import {
-	createComlinkWorkerEngine,
+	createBergamotWorkerEngine,
 	DEFAULT_WORKER_TIMEOUT_MS,
 	getErrorMessage,
-} from './workerEngine';
+} from './bergamotWorkerEngine';
+import { nodeEndpoint } from './nodeEndpoint';
 
-export type NodeWorkerBergamotEngineOptions = {
+export type BergamotNodeWorkerEngineOptions = {
 	/**
 	 * Factory that spawns the worker thread. Defaults to spawning the
 	 * `bergamot.node-worker.js` sibling of this module.
@@ -40,7 +40,7 @@ const resolveDefaultWorkerFile = (): URL =>
  * Node.js `worker_threads` implementation of `IBergamotEngine`: runs a single
  * `BergamotEngine` + WASM instance in one worker thread, bridged over Comlink.
  *
- * The Node twin of the browser `WorkerBergamotEngine` — same lazy spawn, same
+ * The Node twin of the browser `BergamotWebWorkerEngine` — same lazy spawn, same
  * pass-through calls — so `BergamotTranslator` consumes it unchanged while all
  * CPU-heavy WASM work runs off the main thread. Higher-level parallelism
  * (several threads, route-to-thread assignment) is a manager concern above
@@ -88,12 +88,12 @@ const watchNodeFailures = (
 	};
 };
 
-export class NodeWorkerBergamotEngine implements IBergamotEngine {
+export class BergamotNodeWorkerEngine implements IBergamotEngine {
 	private readonly engine: IBergamotEngine;
 
-	constructor(options: NodeWorkerBergamotEngineOptions = {}) {
-		this.engine = createComlinkWorkerEngine<Worker>({
-			engineName: 'NodeWorkerBergamotEngine',
+	constructor(options: BergamotNodeWorkerEngineOptions = {}) {
+		this.engine = createBergamotWorkerEngine<Worker>({
+			engineName: 'BergamotNodeWorkerEngine',
 			timeoutMs: options.timeoutMs ?? DEFAULT_WORKER_TIMEOUT_MS,
 			spawnWorker: () => spawnNodeWorker(options.createWorker),
 			endpoint: nodeEndpoint,
@@ -106,18 +106,18 @@ export class NodeWorkerBergamotEngine implements IBergamotEngine {
 		return this.engine.initialize(options);
 	}
 
-	public hasTranslationModel(direction: LanguagesDirection): Promise<boolean> {
+	public hasTranslationModel(direction: TranslationDirection): Promise<boolean> {
 		return this.engine.hasTranslationModel(direction);
 	}
 
 	public loadTranslationModel(
-		direction: LanguagesDirection,
+		direction: TranslationDirection,
 		buffers: ModelBuffers,
 	): Promise<void> {
 		return this.engine.loadTranslationModel(direction, buffers);
 	}
 
-	public freeTranslationModel(direction: LanguagesDirection): Promise<void> {
+	public freeTranslationModel(direction: TranslationDirection): Promise<void> {
 		return this.engine.freeTranslationModel(direction);
 	}
 

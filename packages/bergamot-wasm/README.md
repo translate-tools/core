@@ -179,7 +179,7 @@ console.log(service.translate(model, input, options).get(0).getTranslatedText())
 // -> Привет, мир!
 ```
 
-This is a demo, so it skips `delete()`; in a real app free every object as the Node example does. `BlockingService.translate` is synchronous and CPU-bound, so in a UI run the engine inside a Web Worker, as anylang's `WorkerBergamotEngine` does.
+This is a demo, so it skips `delete()`; in a real app free every object as the Node example does. `BlockingService.translate` is synchronous and CPU-bound, so in a UI run the engine inside a Web Worker, as anylang's `BergamotWebWorkerEngine` does.
 
 If the browser blocks the cross-origin model fetch, download the three files once and serve them from your own origin.
 

@@ -1,19 +1,19 @@
 import { basicFetcher } from '../../../../utils/fetcher/basicFetcher';
 import { Fetcher } from '../../../../utils/fetcher/types';
 import { sha256Hex } from '../../../../utils/hash';
-import { LanguagesDirection, ModelBuffers, ModelConfig } from '../../types';
+import { ModelBuffers, ModelConfig, TranslationDirection } from '../../types';
 
 import { IBergamotModelProvider } from '../types';
-import { AggregatedBergamotRegistryProvider } from './AggregatedBergamotRegistryProvider';
-import { LegacyBergamotRegistryProvider } from './LegacyBergamotRegistryProvider';
-import { MozillaBergamotRegistryProvider } from './MozillaBergamotRegistryProvider';
+import { BergamotAggregatedRegistryProvider } from './BergamotAggregatedRegistryProvider';
+import { BergamotLegacyRegistryProvider } from './BergamotLegacyRegistryProvider';
+import { BergamotMozillaRegistryProvider } from './BergamotMozillaRegistryProvider';
 import {
 	IBergamotRegistryProvider,
 	RegistryModelFileReference,
 	RegistryTranslationModel,
 } from './types';
 
-export type RegistryBergamotModelProviderOptions = {
+export type BergamotRegistryModelProviderOptions = {
 	/**
 	 * Registry source supplying available models. Defaults to an aggregated
 	 * view of the Mozilla and Legacy registries (Mozilla first; a failing
@@ -79,7 +79,7 @@ export class BrowserModelFileDecoder implements IModelFileDecoder {
  * Registry-specific fetching and parsing are delegated to
  * IBergamotRegistryProvider implementations.
  */
-export class RegistryBergamotModelProvider implements IBergamotModelProvider {
+export class BergamotRegistryModelProvider implements IBergamotModelProvider {
 	private readonly registryProvider: IBergamotRegistryProvider;
 	private readonly fetcher: Fetcher;
 	private readonly downloadTimeout: number;
@@ -89,12 +89,12 @@ export class RegistryBergamotModelProvider implements IBergamotModelProvider {
 	private registryPromise: Promise<RegistryTranslationModel[]> | null = null;
 	private readonly inFlightDownloads = new Map<string, Promise<ModelBuffers>>();
 
-	constructor(options: RegistryBergamotModelProviderOptions = {}) {
+	constructor(options: BergamotRegistryModelProviderOptions = {}) {
 		this.registryProvider =
 			options.registryProvider ??
-			new AggregatedBergamotRegistryProvider([
-				new MozillaBergamotRegistryProvider(),
-				new LegacyBergamotRegistryProvider(),
+			new BergamotAggregatedRegistryProvider([
+				new BergamotMozillaRegistryProvider(),
+				new BergamotLegacyRegistryProvider(),
 			]);
 		this.fetcher = options.fetcher ?? basicFetcher;
 		this.downloadTimeout = options.downloadTimeout ?? 60_000;
@@ -102,13 +102,13 @@ export class RegistryBergamotModelProvider implements IBergamotModelProvider {
 		this.verifyIntegrity = options.verifyIntegrity ?? false;
 	}
 
-	public async getAvailableModels(): Promise<LanguagesDirection[]> {
+	public async getAvailableModels(): Promise<TranslationDirection[]> {
 		const models = await this.loadRegistry();
 
 		return models.map(({ from, to }) => ({ from, to }));
 	}
 
-	public getModel(direction: LanguagesDirection): Promise<ModelBuffers> {
+	public getModel(direction: TranslationDirection): Promise<ModelBuffers> {
 		const key = JSON.stringify(direction);
 
 		let pending = this.inFlightDownloads.get(key);
@@ -144,7 +144,7 @@ export class RegistryBergamotModelProvider implements IBergamotModelProvider {
 		return this.registryPromise;
 	}
 
-	private async downloadModel(direction: LanguagesDirection): Promise<ModelBuffers> {
+	private async downloadModel(direction: TranslationDirection): Promise<ModelBuffers> {
 		const registry = await this.loadRegistry();
 
 		const entry = registry.find(
@@ -215,7 +215,7 @@ export class RegistryBergamotModelProvider implements IBergamotModelProvider {
 
 	private async downloadFile(
 		file: RegistryModelFileReference,
-		direction: LanguagesDirection,
+		direction: TranslationDirection,
 	): Promise<ArrayBuffer> {
 		const decoded = await this.downloadDecodedFile(file, direction);
 
@@ -228,7 +228,7 @@ export class RegistryBergamotModelProvider implements IBergamotModelProvider {
 
 	private async downloadDecodedFile(
 		file: RegistryModelFileReference,
-		direction: LanguagesDirection,
+		direction: TranslationDirection,
 	): Promise<ArrayBuffer> {
 		const controller = new AbortController();
 

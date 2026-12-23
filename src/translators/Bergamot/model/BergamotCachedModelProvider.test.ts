@@ -1,9 +1,9 @@
-import { LanguagesDirection, ModelBuffers } from '../types';
+import { ModelBuffers, TranslationDirection } from '../types';
 
-import { CachedBergamotModelProvider } from './CachedBergamotModelProvider';
+import { BergamotCachedModelProvider } from './BergamotCachedModelProvider';
 import { IBergamotModelProvider, IBergamotModelStorage } from './types';
 
-describe('CachedBergamotModelProvider', () => {
+describe('BergamotCachedModelProvider', () => {
 	test('Serves model from storage on cache hit without calling underlying provider', async () => {
 		const fakeBuffers: ModelBuffers = {
 			model: new ArrayBuffer(8),
@@ -16,7 +16,9 @@ describe('CachedBergamotModelProvider', () => {
 		const store = new Map<string, ModelBuffers>();
 		const storage: IBergamotModelStorage = {
 			list: async () =>
-				Array.from(store.keys()).map((k) => JSON.parse(k) as LanguagesDirection),
+				Array.from(store.keys()).map(
+					(k) => JSON.parse(k) as TranslationDirection,
+				),
 			has: async (dir) => store.has(JSON.stringify(dir)),
 			get: async (dir) => store.get(JSON.stringify(dir)) ?? null,
 			set: async (dir, buffers) => {
@@ -33,7 +35,7 @@ describe('CachedBergamotModelProvider', () => {
 			getModel: getModelSpy,
 		};
 
-		const cachedProvider = new CachedBergamotModelProvider(
+		const cachedProvider = new BergamotCachedModelProvider(
 			underlyingProvider,
 			storage,
 		);

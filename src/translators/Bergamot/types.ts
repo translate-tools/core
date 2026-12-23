@@ -1,27 +1,6 @@
-export type LanguagesDirection = { from: string; to: string };
-
-export type TranslationModelFileReference = {
-	/**
-	 * Actual content is a URL to a file
-	 */
-	name: string;
-	/**
-	 * Size in bytes
-	 */
-	size: number;
-	/**
-	 * Content hash
-	 */
-	expectedSha256Hash: string;
-};
+export type TranslationDirection = { from: string; to: string };
 
 export type ModelConfig = Record<string, string | boolean>;
-
-export type TranslationModel = {
-	from: string;
-	to: string;
-	files: Record<string, TranslationModelFileReference | ModelConfig>;
-};
 
 export type ModelBuffers = {
 	model: ArrayBuffer;

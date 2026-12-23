@@ -105,9 +105,9 @@ Bergamot translates locally with WASM models. Model files are downloaded on firs
 ### Node.js
 
 ```ts
-import { NodeBergamotTranslator } from 'anylang/translators/Bergamot/node';
+import { BergamotNodeTranslator } from 'anylang/translators/Bergamot/node';
 
-const translator = new NodeBergamotTranslator();
+const translator = new BergamotNodeTranslator();
 
 try {
 	console.log(await translator.translate('Hello world', 'en', 'ru'));
@@ -121,9 +121,9 @@ Runs translation in a worker thread; models are cached in `~/.cache/anylang/berg
 ### Browser
 
 ```ts
-import { BrowserBergamotTranslator } from 'anylang/esm/translators/Bergamot/browser';
+import { BergamotBrowserTranslator } from 'anylang/esm/translators/Bergamot/browser';
 
-const translator = new BrowserBergamotTranslator();
+const translator = new BergamotBrowserTranslator();
 
 console.log(await translator.translate('Hello world', 'en', 'ru'));
 await translator.dispose();

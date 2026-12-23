@@ -1,7 +1,7 @@
 import type { Fetcher, FetcherRequestType } from '../../../../utils/fetcher/types';
 
-import { AggregatedBergamotRegistryProvider } from './AggregatedBergamotRegistryProvider';
-import { RegistryBergamotModelProvider } from './RegistryBergamotModelProvider';
+import { BergamotAggregatedRegistryProvider } from './BergamotAggregatedRegistryProvider';
+import { BergamotRegistryModelProvider } from './BergamotRegistryModelProvider';
 import { IBergamotRegistryProvider, RegistryTranslationModel } from './types';
 
 const modelFor = (
@@ -19,9 +19,9 @@ const fakeRegistry = (models: RegistryTranslationModel[]): IBergamotRegistryProv
 	getModels: async () => models,
 });
 
-describe('AggregatedBergamotRegistryProvider', () => {
+describe('BergamotAggregatedRegistryProvider', () => {
 	test('merges directions from every registry', async () => {
-		const aggregator = new AggregatedBergamotRegistryProvider([
+		const aggregator = new BergamotAggregatedRegistryProvider([
 			fakeRegistry([modelFor('en', 'ru', 'a-model')]),
 			fakeRegistry([modelFor('uk', 'en', 'b-model')]),
 		]);
@@ -33,7 +33,7 @@ describe('AggregatedBergamotRegistryProvider', () => {
 	});
 
 	test('keeps only the most preferred entry for shared directions', async () => {
-		const aggregator = new AggregatedBergamotRegistryProvider([
+		const aggregator = new BergamotAggregatedRegistryProvider([
 			fakeRegistry([modelFor('en', 'ru', 'preferred-model')]),
 			fakeRegistry([modelFor('en', 'ru', 'fallback-model')]),
 		]);
@@ -45,7 +45,7 @@ describe('AggregatedBergamotRegistryProvider', () => {
 	});
 
 	test('applies preference cascadingly across three registries', async () => {
-		const aggregator = new AggregatedBergamotRegistryProvider([
+		const aggregator = new BergamotAggregatedRegistryProvider([
 			fakeRegistry([modelFor('en', 'ru', 'a'), modelFor('de', 'en', 'a-only')]),
 			fakeRegistry([modelFor('en', 'ru', 'b'), modelFor('fr', 'en', 'b-only')]),
 			fakeRegistry([modelFor('en', 'ru', 'c'), modelFor('es', 'en', 'c-only')]),
@@ -69,7 +69,7 @@ describe('AggregatedBergamotRegistryProvider', () => {
 			warnSpy.mockRestore();
 		});
 
-		const aggregator = new AggregatedBergamotRegistryProvider([
+		const aggregator = new BergamotAggregatedRegistryProvider([
 			{
 				getModels: async () => {
 					throw new Error('offline');
@@ -93,7 +93,7 @@ describe('AggregatedBergamotRegistryProvider', () => {
 			warnSpy.mockRestore();
 		});
 
-		const aggregator = new AggregatedBergamotRegistryProvider([
+		const aggregator = new BergamotAggregatedRegistryProvider([
 			{
 				getModels: async () => {
 					throw new Error('first-down');
@@ -129,7 +129,7 @@ describe('AggregatedBergamotRegistryProvider', () => {
 			warnSpy.mockRestore();
 		});
 
-		const aggregator = new AggregatedBergamotRegistryProvider([flakyRegistry]);
+		const aggregator = new BergamotAggregatedRegistryProvider([flakyRegistry]);
 
 		await expect(aggregator.getModels()).rejects.toThrow('transient');
 
@@ -143,7 +143,7 @@ describe('AggregatedBergamotRegistryProvider', () => {
 	});
 
 	test('refuses construction without registries', () => {
-		expect(() => new AggregatedBergamotRegistryProvider([])).toThrow(
+		expect(() => new BergamotAggregatedRegistryProvider([])).toThrow(
 			'At least one Bergamot registry is required',
 		);
 	});
@@ -212,9 +212,9 @@ const createBinaryFetcher = (): Fetcher =>
 
 const decode = (buffer: ArrayBuffer): string => new TextDecoder().decode(buffer);
 
-describe('Aggregated registry through RegistryBergamotModelProvider', () => {
+describe('Aggregated registry through BergamotRegistryModelProvider', () => {
 	test('prefers the first registry and falls back for unique pairs', async () => {
-		const aggregator = new AggregatedBergamotRegistryProvider([
+		const aggregator = new BergamotAggregatedRegistryProvider([
 			fakeRegistry([
 				integrationEntry('en', 'ru', 'shared-a'),
 				integrationEntry('de', 'en', 'german-a'),
@@ -225,7 +225,7 @@ describe('Aggregated registry through RegistryBergamotModelProvider', () => {
 			]),
 		]);
 
-		const provider = new RegistryBergamotModelProvider({
+		const provider = new BergamotRegistryModelProvider({
 			registryProvider: aggregator,
 			fetcher: createBinaryFetcher(),
 			downloadTimeout: 0,

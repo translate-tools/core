@@ -1,13 +1,13 @@
+import { BergamotNodeTranslator } from './BergamotNodeTranslator';
 import { BergamotEngine } from './engine/BergamotEngine';
 import { IBergamotModelProvider } from './model/types';
-import { NodeBergamotTranslator } from './NodeBergamotTranslator';
 
-describe('NodeBergamotTranslator', () => {
+describe('BergamotNodeTranslator', () => {
 	test('Creates a translator with defaults', () => {
-		const translator = new NodeBergamotTranslator();
+		const translator = new BergamotNodeTranslator();
 		onTestFinished(() => translator.dispose());
 
-		expect(translator).toBeInstanceOf(NodeBergamotTranslator);
+		expect(translator).toBeInstanceOf(BergamotNodeTranslator);
 	});
 
 	test('Uses injected engine and model provider', async () => {
@@ -21,7 +21,7 @@ describe('NodeBergamotTranslator', () => {
 			},
 		};
 
-		const translator = new NodeBergamotTranslator({
+		const translator = new BergamotNodeTranslator({
 			engine: new BergamotEngine(),
 			modelProvider,
 		});

@@ -1,9 +1,9 @@
 import { Worker } from 'node:worker_threads';
 
 import { createTestNodeWorker } from '../../__tests__/nodeWorker';
-import { LanguagesDirection } from '../../types';
+import { TranslationDirection } from '../../types';
 
-import { NodeWorkerBergamotEngine } from './NodeWorkerBergamotEngine';
+import { BergamotNodeWorkerEngine } from './BergamotNodeWorkerEngine';
 
 vi.setConfig({
 	// Real worker boot is the only slow operation in this failure suite.
@@ -11,11 +11,11 @@ vi.setConfig({
 	restoreMocks: true,
 });
 
-const EN_RU: LanguagesDirection = { from: 'en', to: 'ru' };
+const EN_RU: TranslationDirection = { from: 'en', to: 'ru' };
 
-describe('NodeWorkerBergamotEngine failure handling', () => {
+describe('BergamotNodeWorkerEngine failure handling', () => {
 	test('Rejects when createWorker factory throws', async () => {
-		const engine = new NodeWorkerBergamotEngine({
+		const engine = new BergamotNodeWorkerEngine({
 			createWorker: () => {
 				throw new Error('spawn denied');
 			},
@@ -28,7 +28,7 @@ describe('NodeWorkerBergamotEngine failure handling', () => {
 	});
 
 	test('Rejects an invalid createWorker factory', async () => {
-		const engine = new NodeWorkerBergamotEngine({
+		const engine = new BergamotNodeWorkerEngine({
 			createWorker: null as unknown as () => Worker,
 		});
 
@@ -38,7 +38,7 @@ describe('NodeWorkerBergamotEngine failure handling', () => {
 	});
 
 	test('Rejects when createWorker returns an invalid worker object', async () => {
-		const engine = new NodeWorkerBergamotEngine({
+		const engine = new BergamotNodeWorkerEngine({
 			createWorker: () => ({}) as Worker,
 		});
 
@@ -46,7 +46,7 @@ describe('NodeWorkerBergamotEngine failure handling', () => {
 	});
 
 	test('Rejects when the default worker entry cannot start', async () => {
-		const engine = new NodeWorkerBergamotEngine();
+		const engine = new BergamotNodeWorkerEngine();
 
 		await expect(engine.initialize()).rejects.toThrow(/worker/i);
 		await expect(engine.dispose()).resolves.toBeUndefined();
@@ -54,7 +54,7 @@ describe('NodeWorkerBergamotEngine failure handling', () => {
 
 	test('Rejects when the worker script throws during startup', async () => {
 		const terminateSpy = vi.spyOn(Worker.prototype, 'terminate');
-		const engine = new NodeWorkerBergamotEngine({
+		const engine = new BergamotNodeWorkerEngine({
 			createWorker: () =>
 				new Worker("throw new Error('worker boom')", { eval: true }),
 		});
@@ -64,7 +64,7 @@ describe('NodeWorkerBergamotEngine failure handling', () => {
 	});
 
 	test('Rejects when the worker exits before exposing the engine', async () => {
-		const engine = new NodeWorkerBergamotEngine({
+		const engine = new BergamotNodeWorkerEngine({
 			createWorker: () => new Worker('process.exit(7)', { eval: true }),
 		});
 
@@ -73,7 +73,7 @@ describe('NodeWorkerBergamotEngine failure handling', () => {
 
 	test('Rejects and terminates a silent worker after timeoutMs', async () => {
 		const terminateSpy = vi.spyOn(Worker.prototype, 'terminate');
-		const engine = new NodeWorkerBergamotEngine({
+		const engine = new BergamotNodeWorkerEngine({
 			createWorker: () => new Worker('setInterval(() => {}, 1000)', { eval: true }),
 			timeoutMs: 50,
 		});
@@ -85,7 +85,7 @@ describe('NodeWorkerBergamotEngine failure handling', () => {
 	test('Rejects pending RPC when a running worker fails', async () => {
 		const terminateSpy = vi.spyOn(Worker.prototype, 'terminate');
 		let worker: Worker | null = null;
-		const engine = new NodeWorkerBergamotEngine({
+		const engine = new BergamotNodeWorkerEngine({
 			createWorker: () => {
 				worker = createTestNodeWorker();
 

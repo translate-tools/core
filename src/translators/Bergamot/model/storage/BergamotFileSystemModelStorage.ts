@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { LanguagesDirection, ModelBuffers } from '../../types';
+import { ModelBuffers, TranslationDirection } from '../../types';
 
 import { IBergamotModelStorage } from '../types';
 
@@ -27,7 +27,7 @@ const STAGING_DIR_PREFIX = '.tmp-';
 const encodeDirComponent = (value: string): string =>
 	encodeURIComponent(value).replaceAll('-', '%2D');
 
-const toSafeDirName = ({ from, to }: LanguagesDirection): string =>
+const toSafeDirName = ({ from, to }: TranslationDirection): string =>
 	`${encodeDirComponent(from)}-${encodeDirComponent(to)}`;
 
 const toArrayBuffer = (buffer: Uint8Array): ArrayBuffer => {
@@ -84,14 +84,14 @@ const removeSnapshot = async (
  * generation directory plus a `meta.json` pointer replaced by atomic rename,
  * so readers only ever observe a complete committed snapshot.
  */
-export class FileSystemModelStorage implements IBergamotModelStorage {
+export class BergamotFileSystemModelStorage implements IBergamotModelStorage {
 	private readonly cacheDir: string;
 
 	constructor(cacheDir: string) {
 		this.cacheDir = cacheDir;
 	}
 
-	public async list(): Promise<LanguagesDirection[]> {
+	public async list(): Promise<TranslationDirection[]> {
 		const [fs, path] = await Promise.all([
 			dynamicImport<typeof import('node:fs/promises')>('node:fs/promises'),
 			dynamicImport<typeof import('node:path')>('node:path'),
@@ -104,7 +104,7 @@ export class FileSystemModelStorage implements IBergamotModelStorage {
 			return [];
 		}
 
-		const directions: LanguagesDirection[] = [];
+		const directions: TranslationDirection[] = [];
 		for (const entry of entries) {
 			if (!entry.isDirectory()) continue;
 
@@ -118,7 +118,7 @@ export class FileSystemModelStorage implements IBergamotModelStorage {
 		return directions;
 	}
 
-	public async has(direction: LanguagesDirection): Promise<boolean> {
+	public async has(direction: TranslationDirection): Promise<boolean> {
 		const path = await dynamicImport<typeof import('node:path')>('node:path');
 		const metaPath = path.join(
 			this.cacheDir,
@@ -129,7 +129,7 @@ export class FileSystemModelStorage implements IBergamotModelStorage {
 		return meta !== null && meta.from === direction.from && meta.to === direction.to;
 	}
 
-	public async get(direction: LanguagesDirection): Promise<ModelBuffers | null> {
+	public async get(direction: TranslationDirection): Promise<ModelBuffers | null> {
 		const [fs, path] = await Promise.all([
 			dynamicImport<typeof import('node:fs/promises')>('node:fs/promises'),
 			dynamicImport<typeof import('node:path')>('node:path'),
@@ -179,7 +179,7 @@ export class FileSystemModelStorage implements IBergamotModelStorage {
 	}
 
 	public async set(
-		direction: LanguagesDirection,
+		direction: TranslationDirection,
 		buffers: ModelBuffers,
 	): Promise<void> {
 		const [fs, path, generation] = await Promise.all([
@@ -261,7 +261,7 @@ export class FileSystemModelStorage implements IBergamotModelStorage {
 		}
 	}
 
-	public async delete(direction: LanguagesDirection): Promise<void> {
+	public async delete(direction: TranslationDirection): Promise<void> {
 		const [fs, path] = await Promise.all([
 			dynamicImport<typeof import('node:fs/promises')>('node:fs/promises'),
 			dynamicImport<typeof import('node:path')>('node:path'),

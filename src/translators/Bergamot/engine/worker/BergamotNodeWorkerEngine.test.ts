@@ -3,28 +3,28 @@ import { Worker } from 'node:worker_threads';
 import { downloadModelsInCache } from '../../__tests__/cache';
 import { createCachedTestModelProvider } from '../../__tests__/modelSources';
 import { createTestNodeWorker } from '../../__tests__/nodeWorker';
-import { LanguagesDirection } from '../../types';
+import { TranslationDirection } from '../../types';
 
-import { NodeWorkerBergamotEngine } from './NodeWorkerBergamotEngine';
+import { BergamotNodeWorkerEngine } from './BergamotNodeWorkerEngine';
 
 vi.setConfig({
 	// https://vitest.dev/config/restoremocks
 	restoreMocks: true,
 });
 
-const EN_RU: LanguagesDirection = { from: 'en', to: 'ru' };
+const EN_RU: TranslationDirection = { from: 'en', to: 'ru' };
 const HELLO_EN = 'Hello world';
 const CYRILLIC_PATTERN = /привет|здравствуй|мир/;
 
 beforeAll(() => downloadModelsInCache([{ from: 'en', to: 'ru' }]), 180_000);
 
-describe('NodeWorkerBergamotEngine', () => {
+describe('BergamotNodeWorkerEngine', () => {
 	const { modelProvider } = createCachedTestModelProvider();
 
-	let engine: NodeWorkerBergamotEngine;
+	let engine: BergamotNodeWorkerEngine;
 
 	beforeAll(async () => {
-		engine = new NodeWorkerBergamotEngine({ createWorker: createTestNodeWorker });
+		engine = new BergamotNodeWorkerEngine({ createWorker: createTestNodeWorker });
 
 		await engine.initialize();
 
@@ -51,7 +51,7 @@ describe('NodeWorkerBergamotEngine', () => {
 		const terminateSpy = vi.spyOn(Worker.prototype, 'terminate');
 		expect(terminateSpy).not.toHaveBeenCalledOnce();
 
-		const disposable = new NodeWorkerBergamotEngine({
+		const disposable = new BergamotNodeWorkerEngine({
 			createWorker: createTestNodeWorker,
 		});
 

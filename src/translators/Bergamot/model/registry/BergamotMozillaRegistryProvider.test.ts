@@ -1,6 +1,6 @@
 import type { Fetcher } from '../../../../utils/fetcher/types';
 
-import { MozillaBergamotRegistryProvider } from './MozillaBergamotRegistryProvider';
+import { BergamotMozillaRegistryProvider } from './BergamotMozillaRegistryProvider';
 
 const REGISTRY_URL = 'https://registry.test/models.json';
 
@@ -91,13 +91,13 @@ const createMockFetcher = (): Fetcher =>
 	})) as unknown as Fetcher;
 
 const createProvider = (selection?: { maxModelBytes?: number }) =>
-	new MozillaBergamotRegistryProvider({
+	new BergamotMozillaRegistryProvider({
 		fetcher: createMockFetcher(),
 		registryUrl: REGISTRY_URL,
 		...(selection === undefined ? {} : { selection }),
 	});
 
-describe('MozillaBergamotRegistryProvider selection', () => {
+describe('BergamotMozillaRegistryProvider selection', () => {
 	test('picks the highest-BLEU candidate without configuration', async () => {
 		const models = await createProvider().getModels();
 

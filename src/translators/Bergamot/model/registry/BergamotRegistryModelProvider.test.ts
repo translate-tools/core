@@ -1,10 +1,10 @@
 import type { Fetcher, FetcherRequestType } from '../../../../utils/fetcher/types';
 
-import { LegacyBergamotRegistryProvider } from './LegacyBergamotRegistryProvider';
+import { BergamotLegacyRegistryProvider } from './BergamotLegacyRegistryProvider';
 import {
-	RegistryBergamotModelProvider,
-	RegistryBergamotModelProviderOptions,
-} from './RegistryBergamotModelProvider';
+	BergamotRegistryModelProvider,
+	BergamotRegistryModelProviderOptions,
+} from './BergamotRegistryModelProvider';
 
 const REGISTRY_URL = 'https://registry.test/index.json';
 
@@ -87,10 +87,10 @@ const createMockFetcher = (fixture: Record<string, unknown> = registryFixture): 
 
 const createProvider = (
 	fixture: Record<string, unknown> = registryFixture,
-	options: Partial<RegistryBergamotModelProviderOptions> = {},
-): RegistryBergamotModelProvider =>
-	new RegistryBergamotModelProvider({
-		registryProvider: new LegacyBergamotRegistryProvider({
+	options: Partial<BergamotRegistryModelProviderOptions> = {},
+): BergamotRegistryModelProvider =>
+	new BergamotRegistryModelProvider({
+		registryProvider: new BergamotLegacyRegistryProvider({
 			registryUrl: REGISTRY_URL,
 			fetcher: createMockFetcher(fixture),
 		}),
@@ -100,7 +100,7 @@ const createProvider = (
 		...options,
 	});
 
-describe('RegistryBergamotModelProvider', () => {
+describe('BergamotRegistryModelProvider', () => {
 	test('derives Marian config from intgemm8 model and quality model', async () => {
 		const buffers = await createProvider().getModel({ from: 'uk', to: 'en' });
 
@@ -186,7 +186,7 @@ const malformedHashFixture = {
 const loadIntegrityModel = (fixture: Record<string, unknown>, verifyIntegrity = true) =>
 	createProvider(fixture, { verifyIntegrity }).getModel({ from: 'en', to: 'ru' });
 
-describe('RegistryBergamotModelProvider integrity verification', () => {
+describe('BergamotRegistryModelProvider integrity verification', () => {
 	test('default-off ignores even deliberately wrong hashes', async () => {
 		await expect(loadIntegrityModel(wrongHashFixture, false)).resolves.toBeDefined();
 	});

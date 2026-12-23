@@ -1,4 +1,4 @@
-import { WorkerBergamotEngine } from './WorkerBergamotEngine';
+import { BergamotWebWorkerEngine } from './BergamotWebWorkerEngine';
 
 class FakeWorker extends EventTarget {
 	public readonly postMessage = vi.fn();
@@ -18,9 +18,9 @@ class FakeWorker extends EventTarget {
 
 const asWorker = (fake: FakeWorker): Worker => fake as unknown as Worker;
 
-describe('WorkerBergamotEngine failure handling', () => {
+describe('BergamotWebWorkerEngine failure handling', () => {
 	test('Rejects when createWorker factory throws', async () => {
-		const engine = new WorkerBergamotEngine(() => {
+		const engine = new BergamotWebWorkerEngine(() => {
 			throw new Error('CSP blocked');
 		});
 
@@ -31,7 +31,7 @@ describe('WorkerBergamotEngine failure handling', () => {
 	});
 
 	test('Rejects a missing createWorker factory', async () => {
-		const engine = new WorkerBergamotEngine(undefined as unknown as () => Worker);
+		const engine = new BergamotWebWorkerEngine(undefined as unknown as () => Worker);
 
 		await expect(engine.initialize()).rejects.toThrow(
 			/requires a createWorker factory/i,
@@ -39,14 +39,14 @@ describe('WorkerBergamotEngine failure handling', () => {
 	});
 
 	test('Rejects when createWorker returns an invalid worker object', async () => {
-		const engine = new WorkerBergamotEngine(() => ({}) as unknown as Worker);
+		const engine = new BergamotWebWorkerEngine(() => ({}) as unknown as Worker);
 
 		await expect(engine.initialize()).rejects.toThrow(/worker setup failed/i);
 	});
 
 	test('Rejects when the worker emits an error during initialization', async () => {
 		const fake = new FakeWorker();
-		const engine = new WorkerBergamotEngine(() => asWorker(fake), {
+		const engine = new BergamotWebWorkerEngine(() => asWorker(fake), {
 			timeoutMs: 1_000,
 		});
 		onTestFinished(() => engine.dispose());
@@ -64,7 +64,7 @@ describe('WorkerBergamotEngine failure handling', () => {
 
 	test('Rejects when the worker emits a message error', async () => {
 		const fake = new FakeWorker();
-		const engine = new WorkerBergamotEngine(() => asWorker(fake), {
+		const engine = new BergamotWebWorkerEngine(() => asWorker(fake), {
 			timeoutMs: 1_000,
 		});
 		onTestFinished(() => engine.dispose());
@@ -79,7 +79,7 @@ describe('WorkerBergamotEngine failure handling', () => {
 
 	test('Rejects a silent worker after timeoutMs and terminates it', async () => {
 		const fake = new FakeWorker();
-		const engine = new WorkerBergamotEngine(() => asWorker(fake), {
+		const engine = new BergamotWebWorkerEngine(() => asWorker(fake), {
 			timeoutMs: 30,
 		});
 		onTestFinished(() => engine.dispose());

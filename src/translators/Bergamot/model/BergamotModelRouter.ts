@@ -1,4 +1,4 @@
-import { LanguagesDirection } from '../types';
+import { TranslationDirection } from '../types';
 import { IBergamotModelRouter } from './types';
 
 export type BergamotModelRouterOptions = {
@@ -24,9 +24,9 @@ export class BergamotModelRouter implements IBergamotModelRouter {
 	}
 
 	public findRoute(
-		availableModels: readonly LanguagesDirection[],
-		{ from, to }: LanguagesDirection,
-	): LanguagesDirection[] | null {
+		availableModels: readonly TranslationDirection[],
+		{ from, to }: TranslationDirection,
+	): TranslationDirection[] | null {
 		const direct = availableModels.find(
 			(model) => model.from === from && model.to === to,
 		);

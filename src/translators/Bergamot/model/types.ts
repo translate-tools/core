@@ -1,4 +1,4 @@
-import { LanguagesDirection, ModelBuffers } from '../types';
+import { ModelBuffers, TranslationDirection } from '../types';
 
 /**
  * Contract for any source of direct Bergamot translation models
@@ -13,14 +13,14 @@ export interface IBergamotModelProvider {
 	 * from this provider. Used by the router to determine whether a direct
 	 * or pivoted translation route exists.
 	 */
-	getAvailableModels(): Promise<LanguagesDirection[]>;
+	getAvailableModels(): Promise<TranslationDirection[]>;
 
 	/**
 	 * Loads the binary buffers (model, shortlist, vocabs, optional quality model)
 	 * and Marian configuration for a single direct language pair.
 	 * Throws if the requested direct model is not available or cannot be loaded.
 	 */
-	getModel(direction: LanguagesDirection): Promise<ModelBuffers>;
+	getModel(direction: TranslationDirection): Promise<ModelBuffers>;
 }
 
 /**
@@ -35,31 +35,31 @@ export interface IBergamotModelStorage {
 	 * Lists all direct language pairs (`from -> to`) currently persisted in storage.
 	 * Enables offline availability checks and offline routing without network access.
 	 */
-	list(): Promise<LanguagesDirection[]>;
+	list(): Promise<TranslationDirection[]>;
 
 	/**
 	 * Returns `true` if the direct model for `direction` is completely persisted
 	 * and readable from storage, or `false` otherwise.
 	 */
-	has(direction: LanguagesDirection): Promise<boolean>;
+	has(direction: TranslationDirection): Promise<boolean>;
 
 	/**
 	 * Reads the persisted binary buffers and Marian configuration for a single
 	 * direct model pair. Returns `null` if the model is not in storage.
 	 */
-	get(direction: LanguagesDirection): Promise<ModelBuffers | null>;
+	get(direction: TranslationDirection): Promise<ModelBuffers | null>;
 
 	/**
 	 * Persists the binary buffers and Marian configuration for a single direct
 	 * model pair, overwriting any previously stored data for that pair.
 	 */
-	set(direction: LanguagesDirection, buffers: ModelBuffers): Promise<void>;
+	set(direction: TranslationDirection, buffers: ModelBuffers): Promise<void>;
 
 	/**
 	 * Removes the persisted model for `direction` from storage.
 	 * Resolves silently if the model is not present.
 	 */
-	delete(direction: LanguagesDirection): Promise<void>;
+	delete(direction: TranslationDirection): Promise<void>;
 }
 
 /**
@@ -76,7 +76,7 @@ export interface IBergamotModelRouter {
 	 * Does not throw on missing routes so callers can perform non-throwing checks.
 	 */
 	findRoute(
-		availableModels: readonly LanguagesDirection[],
-		direction: LanguagesDirection,
-	): LanguagesDirection[] | null;
+		availableModels: readonly TranslationDirection[],
+		direction: TranslationDirection,
+	): TranslationDirection[] | null;
 }

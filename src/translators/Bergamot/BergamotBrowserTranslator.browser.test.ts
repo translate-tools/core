@@ -1,24 +1,24 @@
 import wasmUrl from '@anylang/bergamot-wasm/wasm?url';
 
 import {
-	CachedBergamotModelProvider,
-	MemoryModelStorage,
-	RegistryBergamotModelProvider,
+	BergamotCachedModelProvider,
+	BergamotMemoryModelStorage,
+	BergamotRegistryModelProvider,
 } from '.';
-import { BrowserBergamotTranslator } from './browser';
+import { BergamotBrowserTranslator } from './browser';
 
-const modelProvider = new CachedBergamotModelProvider(
-	new RegistryBergamotModelProvider(),
-	new MemoryModelStorage(),
+const modelProvider = new BergamotCachedModelProvider(
+	new BergamotRegistryModelProvider(),
+	new BergamotMemoryModelStorage(),
 );
 
 beforeAll(() => modelProvider.getModel({ from: 'en', to: 'ru' }), 180_000);
 
-describe('BrowserBergamotTranslator', () => {
+describe('BergamotBrowserTranslator', () => {
 	test('Translates using an explicitly created Web Worker', async () => {
-		const translator = new BrowserBergamotTranslator({
+		const translator = new BergamotBrowserTranslator({
 			worker: new Worker(
-				new URL('./engine/worker/bergamot.worker.ts', import.meta.url),
+				new URL('./engine/worker/bergamot.web-worker.ts', import.meta.url),
 				{ type: 'module' },
 			),
 			wasmUrl,

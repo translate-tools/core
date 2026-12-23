@@ -1,11 +1,11 @@
-import { LanguagesDirection, ModelBuffers } from '../types';
+import { ModelBuffers, TranslationDirection } from '../types';
 import { IBergamotModelProvider, IBergamotModelStorage } from './types';
 
 const deduplicateDirections = (
-	directions: LanguagesDirection[],
-): LanguagesDirection[] => {
+	directions: TranslationDirection[],
+): TranslationDirection[] => {
 	const seen = new Set<string>();
-	const unique: LanguagesDirection[] = [];
+	const unique: TranslationDirection[] = [];
 
 	for (const direction of directions) {
 		const key = `${direction.from}->${direction.to}`;
@@ -27,7 +27,7 @@ const deduplicateDirections = (
  * - On `getAvailableModels()`: combines stored and remote models, and falls back
  *   to `storage.list()` if the wrapped provider is unreachable (offline).
  */
-export class CachedBergamotModelProvider implements IBergamotModelProvider {
+export class BergamotCachedModelProvider implements IBergamotModelProvider {
 	private readonly provider: IBergamotModelProvider;
 	private readonly storage: IBergamotModelStorage;
 	private readonly inFlightLoads = new Map<string, Promise<ModelBuffers>>();
@@ -37,10 +37,10 @@ export class CachedBergamotModelProvider implements IBergamotModelProvider {
 		this.storage = storage;
 	}
 
-	public async getAvailableModels(): Promise<LanguagesDirection[]> {
+	public async getAvailableModels(): Promise<TranslationDirection[]> {
 		const storedModels = await this.storage.list().catch((reason: unknown) => {
 			console.warn('Failed to list cached Bergamot models:', reason);
-			return [] as LanguagesDirection[];
+			return [] as TranslationDirection[];
 		});
 
 		try {
@@ -54,7 +54,7 @@ export class CachedBergamotModelProvider implements IBergamotModelProvider {
 		}
 	}
 
-	public getModel(direction: LanguagesDirection): Promise<ModelBuffers> {
+	public getModel(direction: TranslationDirection): Promise<ModelBuffers> {
 		const key = JSON.stringify(direction);
 		let pending = this.inFlightLoads.get(key);
 		if (!pending) {
@@ -70,7 +70,9 @@ export class CachedBergamotModelProvider implements IBergamotModelProvider {
 		return pending;
 	}
 
-	private async loadOrFetchModel(direction: LanguagesDirection): Promise<ModelBuffers> {
+	private async loadOrFetchModel(
+		direction: TranslationDirection,
+	): Promise<ModelBuffers> {
 		const cached = await this.storage.get(direction).catch((reason: unknown) => {
 			console.warn('Failed to read Bergamot model from cache:', reason);
 			return null;

@@ -12,7 +12,7 @@ import { IBergamotRegistryProvider, RegistryTranslationModel } from './types';
  * - Successful merges are memoized; after a total failure the next call
  *   retries from scratch.
  */
-export class AggregatedBergamotRegistryProvider implements IBergamotRegistryProvider {
+export class BergamotAggregatedRegistryProvider implements IBergamotRegistryProvider {
 	private modelsPromise?: Promise<RegistryTranslationModel[]>;
 
 	private readonly registries: readonly IBergamotRegistryProvider[];

@@ -1,12 +1,12 @@
-import { FileSystemModelStorage } from '../model/storage/FileSystemModelStorage';
+import { BergamotFileSystemModelStorage } from '../model/storage/BergamotFileSystemModelStorage';
 import { findBergamotTestCacheDir } from './cache';
 import {
+	BergamotCachedModelProvider,
 	BergamotEngine,
+	BergamotMozillaRegistryProvider,
+	BergamotRegistryModelProvider,
+	BergamotStorageModelProvider,
 	BergamotTranslator,
-	CachedBergamotModelProvider,
-	MozillaBergamotRegistryProvider,
-	RegistryBergamotModelProvider,
-	StorageBergamotModelProvider,
 } from '..';
 
 type CachedTestModelSourceOptions = {
@@ -24,11 +24,11 @@ type CachedTestTranslatorOptions = CachedTestModelSourceOptions & {
 export const createCachedTestModelProvider = ({
 	cacheDir = findBergamotTestCacheDir(),
 }: CachedTestModelSourceOptions = {}) => {
-	const storage = new FileSystemModelStorage(cacheDir);
+	const storage = new BergamotFileSystemModelStorage(cacheDir);
 
-	const modelProvider = new CachedBergamotModelProvider(
-		new RegistryBergamotModelProvider({
-			registryProvider: new MozillaBergamotRegistryProvider(),
+	const modelProvider = new BergamotCachedModelProvider(
+		new BergamotRegistryModelProvider({
+			registryProvider: new BergamotMozillaRegistryProvider(),
 		}),
 		storage,
 	);
@@ -37,7 +37,7 @@ export const createCachedTestModelProvider = ({
 };
 
 /**
- * Creates a `BergamotTranslator` backed by `FileSystemModelStorage` inside
+ * Creates a `BergamotTranslator` backed by `BergamotFileSystemModelStorage` inside
  * the nearest `node_modules/.cache/bergamot` directory so models are downloaded
  * once and reused from disk across test runs.
  */
@@ -62,8 +62,8 @@ export const createCachedTestBergamotTranslator = ({
 export const createOfflineTestBergamotTranslator = (
 	cacheDir: string = findBergamotTestCacheDir(),
 ) => {
-	const storage = new FileSystemModelStorage(cacheDir);
-	const modelProvider = new StorageBergamotModelProvider(storage);
+	const storage = new BergamotFileSystemModelStorage(cacheDir);
+	const modelProvider = new BergamotStorageModelProvider(storage);
 	const engine = new BergamotEngine();
 
 	return {

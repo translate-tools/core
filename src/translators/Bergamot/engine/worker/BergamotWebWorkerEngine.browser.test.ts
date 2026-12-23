@@ -1,31 +1,31 @@
 import wasmUrl from '@anylang/bergamot-wasm/wasm?url';
 
 import {
-	CachedBergamotModelProvider,
-	MemoryModelStorage,
-	RegistryBergamotModelProvider,
+	BergamotCachedModelProvider,
+	BergamotMemoryModelStorage,
+	BergamotRegistryModelProvider,
 } from '../..';
 
-import { WorkerBergamotEngine } from './WorkerBergamotEngine';
+import { BergamotWebWorkerEngine } from './BergamotWebWorkerEngine';
 
-const modelProvider = new CachedBergamotModelProvider(
-	new RegistryBergamotModelProvider(),
-	new MemoryModelStorage(),
+const modelProvider = new BergamotCachedModelProvider(
+	new BergamotRegistryModelProvider(),
+	new BergamotMemoryModelStorage(),
 );
 
 const EN_RU = { from: 'en', to: 'ru' };
 
 beforeAll(() => modelProvider.getModel(EN_RU), 180_000);
 
-describe('WorkerBergamotEngine', () => {
+describe('BergamotWebWorkerEngine', () => {
 	test('Lazily spawns a real Web Worker and translates off the main thread', async () => {
 		const createWorkerSpy = vi.fn(
 			() =>
-				new Worker(new URL('./bergamot.worker.ts', import.meta.url), {
+				new Worker(new URL('./bergamot.web-worker.ts', import.meta.url), {
 					type: 'module',
 				}),
 		);
-		const engine = new WorkerBergamotEngine(createWorkerSpy);
+		const engine = new BergamotWebWorkerEngine(createWorkerSpy);
 		onTestFinished(() => engine.dispose());
 
 		expect(createWorkerSpy).not.toHaveBeenCalled();

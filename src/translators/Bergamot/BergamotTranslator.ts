@@ -1,12 +1,12 @@
 import { BaseTranslator } from '../BaseTranslator';
 import { BergamotEngine } from './engine/BergamotEngine';
 import { BergamotEngineOptions, IBergamotEngine } from './engine/types';
+import { BergamotCachedModelProvider } from './model/BergamotCachedModelProvider';
 import { BergamotModelRouter } from './model/BergamotModelRouter';
-import { CachedBergamotModelProvider } from './model/CachedBergamotModelProvider';
-import { RegistryBergamotModelProvider } from './model/registry/RegistryBergamotModelProvider';
-import { MemoryModelStorage } from './model/storage/MemoryModelStorage';
+import { BergamotRegistryModelProvider } from './model/registry/BergamotRegistryModelProvider';
+import { BergamotMemoryModelStorage } from './model/storage/BergamotMemoryModelStorage';
 import { IBergamotModelProvider, IBergamotModelRouter } from './model/types';
-import { LanguagesDirection } from './types';
+import { TranslationDirection } from './types';
 
 export type BergamotTranslatorOptions = {
 	/**
@@ -31,8 +31,8 @@ export type BergamotTranslatorOptions = {
  * Composable local machine translator powered by Bergamot WASM.
  *
  * The engine is optional and defaults to the isomorphic in-process
- * `BergamotEngine`. Use the environment presets (`NodeBergamotTranslator`
- * in `Bergamot/node`, `BrowserBergamotTranslator` in `Bergamot/browser`)
+ * `BergamotEngine`. Use the environment presets (`BergamotNodeTranslator`
+ * in `Bergamot/node`, `BergamotBrowserTranslator` in `Bergamot/browser`)
  * for worker execution and platform persistence/offline cache defaults.
  */
 export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions> {
@@ -59,9 +59,9 @@ export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions
 		this.engine = engine;
 		this.modelProvider =
 			options.modelProvider ??
-			new CachedBergamotModelProvider(
-				new RegistryBergamotModelProvider(),
-				new MemoryModelStorage(),
+			new BergamotCachedModelProvider(
+				new BergamotRegistryModelProvider(),
+				new BergamotMemoryModelStorage(),
 			);
 		this.router = options.router ?? new BergamotModelRouter();
 		this.engineOptions = options.engineOptions;
@@ -79,8 +79,8 @@ export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions
 	/**
 	 * Checks whether a direct or pivoted translation route exists for `from -> to`
 	 * using the models currently exposed by `modelProvider`.
-	 * Works offline when backed by `StorageBergamotModelProvider` or
-	 * `CachedBergamotModelProvider`.
+	 * Works offline when backed by `BergamotStorageModelProvider` or
+	 * `BergamotCachedModelProvider`.
 	 */
 	public async canTranslate(from: string, to: string): Promise<boolean> {
 		const availableModels = await this.modelProvider.getAvailableModels();
@@ -161,7 +161,7 @@ export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions
 		return this.initPromise;
 	}
 
-	private async ensureModelLoaded(direction: LanguagesDirection): Promise<void> {
+	private async ensureModelLoaded(direction: TranslationDirection): Promise<void> {
 		if (await this.engine.hasTranslationModel(direction)) {
 			return;
 		}

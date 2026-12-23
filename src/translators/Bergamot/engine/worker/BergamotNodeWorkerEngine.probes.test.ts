@@ -1,27 +1,27 @@
 import { downloadModelsInCache } from '../../__tests__/cache';
 import { createCachedTestModelProvider } from '../../__tests__/modelSources';
 import { createTestNodeWorker } from '../../__tests__/nodeWorker';
-import { LanguagesDirection } from '../../types';
+import { TranslationDirection } from '../../types';
 
-import { NodeWorkerBergamotEngine } from './NodeWorkerBergamotEngine';
+import { BergamotNodeWorkerEngine } from './BergamotNodeWorkerEngine';
 
 vi.setConfig({
 	// Real worker boot plus WASM initialization dominate this probe's baseline.
 	testTimeout: 120_000,
 });
 
-const EN_RU: LanguagesDirection = { from: 'en', to: 'ru' };
+const EN_RU: TranslationDirection = { from: 'en', to: 'ru' };
 const HELLO_EN = 'Hello world';
 
 beforeAll(() => downloadModelsInCache([{ from: 'en', to: 'ru' }]), 180_000);
 
-describe('NodeWorkerBergamotEngine responsiveness', () => {
+describe('BergamotNodeWorkerEngine responsiveness', () => {
 	const { modelProvider } = createCachedTestModelProvider();
 
-	let engine: NodeWorkerBergamotEngine;
+	let engine: BergamotNodeWorkerEngine;
 
 	beforeAll(async () => {
-		engine = new NodeWorkerBergamotEngine({ createWorker: createTestNodeWorker });
+		engine = new BergamotNodeWorkerEngine({ createWorker: createTestNodeWorker });
 
 		await engine.initialize();
 

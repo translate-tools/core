@@ -1,10 +1,10 @@
 import { basicFetcher } from '../../../../utils/fetcher/basicFetcher';
 
 import {
-	DEFAULT_BERGAMOT_REGISTRY_URL,
-	LegacyBergamotRegistryProvider,
-} from './LegacyBergamotRegistryProvider';
-import { RegistryBergamotModelProvider } from './RegistryBergamotModelProvider';
+	BergamotLegacyRegistryProvider,
+	DEFAULT_LEGACY_REGISTRY_URL,
+} from './BergamotLegacyRegistryProvider';
+import { BergamotRegistryModelProvider } from './BergamotRegistryModelProvider';
 
 /**
  * Timeout-honesty proof against the live registry: a 10 ms budget cannot cover
@@ -12,11 +12,11 @@ import { RegistryBergamotModelProvider } from './RegistryBergamotModelProvider';
  * with the URL-naming wrapper error instead of hanging or silently succeeding.
  * Expected green today; a failure here means the AbortSignal plumbing is broken.
  */
-describe('RegistryBergamotModelProvider downloadTimeout', () => {
+describe('BergamotRegistryModelProvider downloadTimeout', () => {
 	test('Aborts over-budget downloads with an explanatory rejection', async () => {
-		const provider = new RegistryBergamotModelProvider({
-			registryProvider: new LegacyBergamotRegistryProvider({
-				registryUrl: DEFAULT_BERGAMOT_REGISTRY_URL,
+		const provider = new BergamotRegistryModelProvider({
+			registryProvider: new BergamotLegacyRegistryProvider({
+				registryUrl: DEFAULT_LEGACY_REGISTRY_URL,
 				fetcher: basicFetcher,
 			}),
 			fetcher: basicFetcher,

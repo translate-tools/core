@@ -1,4 +1,4 @@
-import { LanguagesDirection, ModelBuffers } from '../../types';
+import { ModelBuffers, TranslationDirection } from '../../types';
 
 import {
 	BergamotEngineOptions,
@@ -6,9 +6,12 @@ import {
 	BergamotTranslateResult,
 	IBergamotEngine,
 } from '../types';
-import { createComlinkWorkerEngine, DEFAULT_WORKER_TIMEOUT_MS } from './workerEngine';
+import {
+	createBergamotWorkerEngine,
+	DEFAULT_WORKER_TIMEOUT_MS,
+} from './bergamotWorkerEngine';
 
-export type WorkerBergamotEngineOptions = {
+export type BergamotWebWorkerEngineOptions = {
 	/**
 	 * When `true`, transfers model `ArrayBuffer`s to the worker zero-copy using
 	 * `Comlink.transfer(...)` — which DETACHES them on the calling thread at RPC
@@ -37,10 +40,10 @@ export type WorkerBergamotEngineOptions = {
  * The worker factory is the first constructor argument — bundlers must
  * resolve the worker entry themselves. Example (Vite / Webpack 5):
  * ```ts
- * new WorkerBergamotEngine(() =>
+ * new BergamotWebWorkerEngine(() =>
  *   new Worker(
  *     new URL(
- *       'anylang/esm/translators/Bergamot/engine/worker/bergamot.worker.js',
+ *       'anylang/esm/translators/Bergamot/engine/worker/bergamot.web-worker.js',
  *       import.meta.url,
  *     ),
  *     { type: 'module' },
@@ -79,12 +82,15 @@ const watchBrowserFailures = (
 	};
 };
 
-export class WorkerBergamotEngine implements IBergamotEngine {
+export class BergamotWebWorkerEngine implements IBergamotEngine {
 	private readonly engine: IBergamotEngine;
 
-	constructor(createWorker: () => Worker, options: WorkerBergamotEngineOptions = {}) {
-		this.engine = createComlinkWorkerEngine<Worker>({
-			engineName: 'WorkerBergamotEngine',
+	constructor(
+		createWorker: () => Worker,
+		options: BergamotWebWorkerEngineOptions = {},
+	) {
+		this.engine = createBergamotWorkerEngine<Worker>({
+			engineName: 'BergamotWebWorkerEngine',
 			timeoutMs: options.timeoutMs ?? DEFAULT_WORKER_TIMEOUT_MS,
 			transferBuffers: options.transferBuffers,
 			spawnWorker: () => spawnBrowserWorker(createWorker),
@@ -100,18 +106,18 @@ export class WorkerBergamotEngine implements IBergamotEngine {
 		return this.engine.initialize(options);
 	}
 
-	public hasTranslationModel(direction: LanguagesDirection): Promise<boolean> {
+	public hasTranslationModel(direction: TranslationDirection): Promise<boolean> {
 		return this.engine.hasTranslationModel(direction);
 	}
 
 	public loadTranslationModel(
-		direction: LanguagesDirection,
+		direction: TranslationDirection,
 		buffers: ModelBuffers,
 	): Promise<void> {
 		return this.engine.loadTranslationModel(direction, buffers);
 	}
 
-	public freeTranslationModel(direction: LanguagesDirection): Promise<void> {
+	public freeTranslationModel(direction: TranslationDirection): Promise<void> {
 		return this.engine.freeTranslationModel(direction);
 	}
 

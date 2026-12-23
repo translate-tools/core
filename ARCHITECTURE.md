@@ -52,7 +52,7 @@ Definition of done (mirrors `.clinerules/general.md`):
 ## Roadmap (proposed — not yet implemented)
 
 - **Worker-manager layer** — routing, pooling, model co-location, crash
-  recovery over `WorkerBergamotEngine` instances; environment config
+  recovery over `BergamotWebWorkerEngine` instances; environment config
   (wasm sourcing) stamped onto each engine at construction so engines stay
   self-contained across restarts.
 - **Construction-time engine config** — move WASM-sourcing options

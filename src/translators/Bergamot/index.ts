@@ -2,27 +2,27 @@ export type { BergamotTranslatorOptions } from './BergamotTranslator';
 export { BergamotTranslator } from './BergamotTranslator';
 export { BergamotEngine } from './engine/BergamotEngine';
 export type { BergamotEngineOptions, IBergamotEngine } from './engine/types';
+export { BergamotCachedModelProvider } from './model/BergamotCachedModelProvider';
 export { BergamotModelRouter } from './model/BergamotModelRouter';
 export type { BergamotModelRouterOptions } from './model/BergamotModelRouter';
-export { CachedBergamotModelProvider } from './model/CachedBergamotModelProvider';
-export { AggregatedBergamotRegistryProvider } from './model/registry/AggregatedBergamotRegistryProvider';
+export { BergamotStorageModelProvider } from './model/BergamotStorageModelProvider';
+export { BergamotAggregatedRegistryProvider } from './model/registry/BergamotAggregatedRegistryProvider';
 export {
-	DEFAULT_BERGAMOT_REGISTRY_URL,
-	LegacyBergamotRegistryProvider,
-} from './model/registry/LegacyBergamotRegistryProvider';
-export type { LegacyBergamotRegistryProviderOptions } from './model/registry/LegacyBergamotRegistryProvider';
+	BergamotLegacyRegistryProvider,
+	DEFAULT_LEGACY_REGISTRY_URL,
+} from './model/registry/BergamotLegacyRegistryProvider';
+export type { BergamotLegacyRegistryProviderOptions } from './model/registry/BergamotLegacyRegistryProvider';
 export {
+	BergamotMozillaRegistryProvider,
 	DEFAULT_MOZILLA_REGISTRY_URL,
-	MozillaBergamotRegistryProvider,
-} from './model/registry/MozillaBergamotRegistryProvider';
-export type { MozillaRegistryProviderOptions } from './model/registry/MozillaBergamotRegistryProvider';
-export { RegistryBergamotModelProvider } from './model/registry/RegistryBergamotModelProvider';
-export type { RegistryBergamotModelProviderOptions } from './model/registry/RegistryBergamotModelProvider';
-export { MemoryModelStorage } from './model/storage/MemoryModelStorage';
-export { StorageBergamotModelProvider } from './model/StorageBergamotModelProvider';
+} from './model/registry/BergamotMozillaRegistryProvider';
+export type { BergamotMozillaRegistryProviderOptions } from './model/registry/BergamotMozillaRegistryProvider';
+export { BergamotRegistryModelProvider } from './model/registry/BergamotRegistryModelProvider';
+export type { BergamotRegistryModelProviderOptions } from './model/registry/BergamotRegistryModelProvider';
+export { BergamotMemoryModelStorage } from './model/storage/BergamotMemoryModelStorage';
 export type {
 	IBergamotModelProvider,
 	IBergamotModelRouter,
 	IBergamotModelStorage,
 } from './model/types';
-export type { LanguagesDirection, ModelBuffers, ModelConfig } from './types';
+export type { ModelBuffers, ModelConfig, TranslationDirection } from './types';

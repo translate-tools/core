@@ -7,9 +7,13 @@ paths:
 # Bergamot translator
 
 - Three execution modes: in-process `BergamotEngine`, browser worker
-  (`WorkerBergamotEngine`), Node worker (`NodeWorkerBergamotEngine`). Platform
-  engines live in namespace barrels (`Bergamot/browser`, `Bergamot/node`); the
-  main barrel holds only the isomorphic core.
+  (`BergamotWebWorkerEngine`), Node worker (`BergamotNodeWorkerEngine`).
+  Platform engines live in namespace barrels (`Bergamot/browser`,
+  `Bergamot/node`); the main barrel holds only the isomorphic core.
+- Public Bergamot symbols use `Bergamot<Qualifier><Kind>` /
+  `IBergamot<Qualifier><Kind>`; source and test filenames match the primary
+  class (cross-provider specs like `bergamot-registries.test.ts` and worker
+  entries `bergamot.web-worker.ts` / `bergamot.node-worker.ts` excepted).
 - Architecture decisions live in `src/translators/Bergamot/README.md`; the
   root `ARCHITECTURE.md` has the cross-package layer map. Read them before
   restructuring engine, worker, registry, or storage code.

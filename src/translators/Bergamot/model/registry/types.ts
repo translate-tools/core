@@ -1,4 +1,4 @@
-import { LanguagesDirection, ModelConfig } from '../../types';
+import { ModelConfig, TranslationDirection } from '../../types';
 
 export type ModelFileCompression = 'none' | 'gzip';
 
@@ -10,7 +10,7 @@ export type RegistryModelFileReference = {
 	expectedSha256Hash?: string;
 };
 
-export type RegistryTranslationModel = LanguagesDirection & {
+export type RegistryTranslationModel = TranslationDirection & {
 	files: Record<string, RegistryModelFileReference>;
 	config: ModelConfig;
 };

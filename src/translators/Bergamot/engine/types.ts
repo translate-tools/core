@@ -1,6 +1,6 @@
 import type { BergamotEmscriptenModule } from '@anylang/bergamot-wasm';
 
-import { LanguagesDirection, ModelBuffers } from '../types';
+import { ModelBuffers, TranslationDirection } from '../types';
 
 export type BergamotEngineOptions = {
 	/**
@@ -36,7 +36,7 @@ export type BergamotTranslateTextInput = {
 };
 
 export type BergamotTranslateRequest = {
-	models: LanguagesDirection[];
+	models: TranslationDirection[];
 	texts: BergamotTranslateTextInput[];
 };
 
@@ -62,14 +62,14 @@ export type IBergamotEngine = {
 	 * Returns `true` if the direct model for `direction` is currently loaded
 	 * in WASM memory, or `false` otherwise.
 	 */
-	hasTranslationModel(direction: LanguagesDirection): Promise<boolean>;
+	hasTranslationModel(direction: TranslationDirection): Promise<boolean>;
 
 	/**
 	 * Copies the model binary buffers into aligned WASM memory and registers
 	 * the direct translation model under `direction`.
 	 */
 	loadTranslationModel(
-		direction: LanguagesDirection,
+		direction: TranslationDirection,
 		buffers: ModelBuffers,
 	): Promise<void>;
 
@@ -77,7 +77,7 @@ export type IBergamotEngine = {
 	 * Releases WASM memory held by the direct model for `direction`.
 	 * Resolves silently if the model is not loaded.
 	 */
-	freeTranslationModel(direction: LanguagesDirection): Promise<void>;
+	freeTranslationModel(direction: TranslationDirection): Promise<void>;
 
 	/**
 	 * Translates a batch of texts using the already-loaded direct model(s)

@@ -2,7 +2,7 @@ import { vol } from 'memfs';
 
 import { ModelBuffers } from '../../types';
 
-import { FileSystemModelStorage } from './FileSystemModelStorage';
+import { BergamotFileSystemModelStorage } from './BergamotFileSystemModelStorage';
 
 type NodeFsPromises = typeof import('node:fs/promises');
 
@@ -124,12 +124,12 @@ const cleanup = () => {
 	reset();
 };
 
-describe('FileSystemModelStorage', () => {
+describe('BergamotFileSystemModelStorage', () => {
 	test('a failed write must not corrupt the stored model', async () => {
 		reset();
 		onTestFinished(cleanup);
 
-		await new FileSystemModelStorage(CACHE_DIR).set(
+		await new BergamotFileSystemModelStorage(CACHE_DIR).set(
 			DIRECTION,
 			createBuffers('v1', 1),
 		);
@@ -138,7 +138,7 @@ describe('FileSystemModelStorage', () => {
 
 		const results = await Promise.allSettled(
 			Array.from({ length: 4 }, () =>
-				new FileSystemModelStorage(CACHE_DIR).set(
+				new BergamotFileSystemModelStorage(CACHE_DIR).set(
 					DIRECTION,
 					createBuffers('v2', 2),
 				),
@@ -147,7 +147,9 @@ describe('FileSystemModelStorage', () => {
 		expect(results.every((result) => result.status === 'rejected')).toBe(true);
 		hooks.mode = 'normal';
 
-		const snapshot = await new FileSystemModelStorage(CACHE_DIR).get(DIRECTION);
+		const snapshot = await new BergamotFileSystemModelStorage(CACHE_DIR).get(
+			DIRECTION,
+		);
 
 		expect({
 			model: decoder.decode(snapshot!.model),
@@ -166,7 +168,7 @@ describe('FileSystemModelStorage', () => {
 		reset();
 		onTestFinished(cleanup);
 
-		const storage = new FileSystemModelStorage(CACHE_DIR);
+		const storage = new BergamotFileSystemModelStorage(CACHE_DIR);
 		await storage.set(DIRECTION, createBuffers('v1', 1));
 
 		hooks.mode = 'fail-model';
@@ -190,7 +192,7 @@ describe('FileSystemModelStorage', () => {
 		reset();
 		onTestFinished(cleanup);
 
-		const storage = new FileSystemModelStorage(CACHE_DIR);
+		const storage = new BergamotFileSystemModelStorage(CACHE_DIR);
 		await storage.set(DIRECTION, createBuffers('v1', 1));
 
 		hooks.mode = 'fail-meta';
@@ -210,14 +212,16 @@ describe('FileSystemModelStorage', () => {
 		reset();
 		onTestFinished(cleanup);
 
-		const storage = new FileSystemModelStorage(CACHE_DIR);
+		const storage = new BergamotFileSystemModelStorage(CACHE_DIR);
 		await storage.set(DIRECTION, createBuffers('v1', 1));
 
 		hooks.mode = 'pause-meta';
 		const write = storage.set(DIRECTION, createBuffers('v2', 1));
 		await hooks.gate.reached;
 
-		const snapshot = await new FileSystemModelStorage(CACHE_DIR).get(DIRECTION);
+		const snapshot = await new BergamotFileSystemModelStorage(CACHE_DIR).get(
+			DIRECTION,
+		);
 
 		hooks.gate.release();
 		hooks.mode = 'normal';
@@ -236,8 +240,8 @@ describe('FileSystemModelStorage', () => {
 		reset();
 		onTestFinished(cleanup);
 
-		const a = new FileSystemModelStorage(CACHE_DIR);
-		const b = new FileSystemModelStorage(CACHE_DIR);
+		const a = new BergamotFileSystemModelStorage(CACHE_DIR);
+		const b = new BergamotFileSystemModelStorage(CACHE_DIR);
 		await a.set(DIRECTION, createBuffers('v1', 1));
 
 		hooks.mode = 'pause-first-meta';
@@ -269,7 +273,7 @@ describe('FileSystemModelStorage', () => {
 		reset();
 		onTestFinished(cleanup);
 
-		const storage = new FileSystemModelStorage(CACHE_DIR);
+		const storage = new BergamotFileSystemModelStorage(CACHE_DIR);
 		await storage.set(DIRECTION, {
 			...createBuffers('v1', 2),
 			qualityModel: toArrayBuffer('v1:quality'),
@@ -302,7 +306,7 @@ describe('FileSystemModelStorage', () => {
 		reset();
 		onTestFinished(cleanup);
 
-		const storage = new FileSystemModelStorage(CACHE_DIR);
+		const storage = new BergamotFileSystemModelStorage(CACHE_DIR);
 		await storage.set(DIRECTION, {
 			...createBuffers('v1', 2),
 			qualityModel: toArrayBuffer('v1:quality'),
@@ -339,7 +343,7 @@ describe('FileSystemModelStorage', () => {
 		reset();
 		onTestFinished(cleanup);
 
-		const storage = new FileSystemModelStorage(CACHE_DIR);
+		const storage = new BergamotFileSystemModelStorage(CACHE_DIR);
 		await storage.set(DIRECTION, createBuffers('v1', 1));
 
 		hooks.mode = 'fail-model';
@@ -359,7 +363,7 @@ describe('FileSystemModelStorage', () => {
 		reset();
 		onTestFinished(cleanup);
 
-		const storage = new FileSystemModelStorage(CACHE_DIR);
+		const storage = new BergamotFileSystemModelStorage(CACHE_DIR);
 		const first = { from: 'zh-Hant', to: 'en' };
 		const second = { from: 'zh', to: 'Hant-en' };
 

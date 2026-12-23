@@ -1,6 +1,6 @@
 import * as Comlink from 'comlink';
 
-import { LanguagesDirection, ModelBuffers } from '../../types';
+import { ModelBuffers, TranslationDirection } from '../../types';
 
 import {
 	BergamotEngineOptions,
@@ -32,7 +32,7 @@ const collectTransferables = (buffers: ModelBuffers): Transferable[] => {
 	return transferables;
 };
 
-export type ComlinkWorkerEngineOptions<TWorker> = {
+export type BergamotWorkerEngineOptions<TWorker> = {
 	engineName: string;
 	timeoutMs?: number;
 	transferBuffers?: boolean;
@@ -50,7 +50,7 @@ type WorkerConnection<TWorker> = {
 	detachFailureListeners: () => void;
 };
 
-export const createComlinkWorkerEngine = <TWorker>({
+export const createBergamotWorkerEngine = <TWorker>({
 	engineName,
 	timeoutMs = DEFAULT_WORKER_TIMEOUT_MS,
 	transferBuffers = false,
@@ -58,7 +58,7 @@ export const createComlinkWorkerEngine = <TWorker>({
 	endpoint,
 	watchFailures,
 	terminateWorker,
-}: ComlinkWorkerEngineOptions<TWorker>): IBergamotEngine => {
+}: BergamotWorkerEngineOptions<TWorker>): IBergamotEngine => {
 	let connection: WorkerConnection<TWorker> | null = null;
 
 	const resolveEndpoint = (worker: TWorker): Comlink.Endpoint => {
@@ -215,9 +215,9 @@ export const createComlinkWorkerEngine = <TWorker>({
 
 	return {
 		initialize,
-		hasTranslationModel: (direction: LanguagesDirection) =>
+		hasTranslationModel: (direction: TranslationDirection) =>
 			runRpc((remote) => remote.hasTranslationModel(direction)),
-		loadTranslationModel: (direction: LanguagesDirection, buffers: ModelBuffers) =>
+		loadTranslationModel: (direction: TranslationDirection, buffers: ModelBuffers) =>
 			runRpc((remote) => {
 				if (transferBuffers) {
 					return remote.loadTranslationModel(
@@ -228,7 +228,7 @@ export const createComlinkWorkerEngine = <TWorker>({
 
 				return remote.loadTranslationModel(direction, buffers);
 			}),
-		freeTranslationModel: (direction: LanguagesDirection) =>
+		freeTranslationModel: (direction: TranslationDirection) =>
 			runRpc((remote) => remote.freeTranslationModel(direction)),
 		translate: (request: BergamotTranslateRequest) =>
 			runRpc((remote) => remote.translate(request)),

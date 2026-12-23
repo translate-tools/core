@@ -1,9 +1,9 @@
-import { LanguagesDirection } from '../types';
+import { TranslationDirection } from '../types';
 
 import { BergamotModelRouter } from './BergamotModelRouter';
 
 // Shared fixture mirrors the documented contract: at most one pivot hop, ever.
-const euModels: LanguagesDirection[] = [
+const euModels: TranslationDirection[] = [
 	{ from: 'en', to: 'ru' },
 	{ from: 'fr', to: 'en' },
 ];
@@ -18,7 +18,7 @@ describe('BergamotModelRouter', () => {
 	});
 
 	test('Prefers a direct model over an otherwise valid pivot route', () => {
-		const models: LanguagesDirection[] = [
+		const models: TranslationDirection[] = [
 			{ from: 'fr', to: 'ru' },
 			{ from: 'fr', to: 'en' },
 			{ from: 'en', to: 'ru' },
@@ -39,7 +39,7 @@ describe('BergamotModelRouter', () => {
 	test('Never chains through multiple intermediate languages', () => {
 		// de->fr->en->it exists as edges, but hops beyond one pivot are out of
 		// contract: the router must answer null, not a partial route.
-		const models: LanguagesDirection[] = [
+		const models: TranslationDirection[] = [
 			{ from: 'de', to: 'fr' },
 			{ from: 'fr', to: 'en' },
 			{ from: 'en', to: 'it' },
@@ -79,7 +79,7 @@ describe('BergamotModelRouter', () => {
 	});
 
 	test('Never mutates the input list or its entries', () => {
-		const models: LanguagesDirection[] = [
+		const models: TranslationDirection[] = [
 			Object.freeze({ from: 'fr', to: 'en' }),
 			Object.freeze({ from: 'en', to: 'ru' }),
 		];

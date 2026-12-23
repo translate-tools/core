@@ -1,6 +1,6 @@
-import { BrowserBergamotTranslator } from 'anylang/esm/translators/Bergamot/browser';
+import { BergamotBrowserTranslator } from 'anylang/esm/translators/Bergamot/browser';
 
-const translator = new BrowserBergamotTranslator();
+const translator = new BergamotBrowserTranslator();
 
 translator
 	.translate('Hello world', 'en', 'ru')
