@@ -25,7 +25,9 @@ paths:
 - Tests live beside target files and use suffixes to classify intent:
   `*.test.ts` specs, `*.probes.test.ts` adversarial invariants,
   `*.stress.test.ts` heavy repeated workloads, `*.timeout.test.ts`
-  live-network timeout proof, `*.browser.test.ts` browser project.
+  live-network timeout proof, `*.failures.test.ts` /
+  `*.failures.browser.test.ts` worker failure specs, `*.browser.test.ts`
+  browser project.
 - Shared Node helpers live under `__tests__/` split by concern (`cache.ts`,
   `modelSources.ts`, `wasmTracking.ts`, `nodeWorker.ts`). Tests that use real
   models preload only their used directions once in a promise-returning

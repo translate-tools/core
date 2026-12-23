@@ -1,7 +1,5 @@
 import { Worker } from 'node:worker_threads';
 
-import * as Comlink from 'comlink';
-
 import { LanguagesDirection, ModelBuffers } from '../../types';
 
 import {
@@ -11,6 +9,11 @@ import {
 	IBergamotEngine,
 } from '../types';
 import { nodeEndpoint } from './nodeEndpoint';
+import {
+	createComlinkWorkerEngine,
+	DEFAULT_WORKER_TIMEOUT_MS,
+	getErrorMessage,
+} from './workerEngine';
 
 export type NodeWorkerBergamotEngineOptions = {
 	/**
@@ -21,6 +24,13 @@ export type NodeWorkerBergamotEngineOptions = {
 	 * point at a TypeScript entry compiled on the fly inside the thread.
 	 */
 	createWorker?: () => Worker;
+
+	/**
+	 * Maximum duration of a single worker RPC call in milliseconds. On timeout
+	 * the worker is terminated and the call rejects. Set 0 to disable.
+	 * Defaults to 120_000.
+	 */
+	timeoutMs?: number;
 };
 
 const resolveDefaultWorkerFile = (): URL =>
@@ -41,84 +51,83 @@ const resolveDefaultWorkerFile = (): URL =>
  * intentionally does not re-export it. The spawned worker keeps the process
  * event loop alive until `dispose()` is called.
  */
-export class NodeWorkerBergamotEngine implements IBergamotEngine {
-	private readonly createWorker: (() => Worker) | undefined;
+const spawnNodeWorker = (factory: (() => Worker) | undefined): Worker => {
+	const candidate: unknown = factory;
 
-	private worker: Worker | null = null;
-	private remoteEngine: Comlink.Remote<IBergamotEngine> | null = null;
-
-	constructor(options: NodeWorkerBergamotEngineOptions = {}) {
-		this.createWorker = options.createWorker;
+	if (candidate !== undefined && typeof candidate !== 'function') {
+		throw new Error('createWorker option must be a function');
 	}
 
-	public async initialize(options?: BergamotEngineOptions): Promise<void> {
-		if (!this.worker || !this.remoteEngine) {
-			const worker = this.createWorker
-				? this.createWorker()
-				: new Worker(resolveDefaultWorkerFile());
+	return factory ? factory() : new Worker(resolveDefaultWorkerFile());
+};
 
-			this.worker = worker;
-			this.remoteEngine = Comlink.wrap<IBergamotEngine>(nodeEndpoint(worker));
-		}
+const watchNodeFailures = (
+	worker: Worker,
+	fail: (error: Error) => void,
+): (() => void) => {
+	const onError = (cause: unknown): void => {
+		fail(new Error(`Bergamot node worker error: ${getErrorMessage(cause)}`));
+	};
 
-		try {
-			await this.remoteEngine.initialize(options);
-		} catch (error) {
-			await this.dispose();
-			throw error;
-		}
+	const onMessageError = (cause: unknown): void => {
+		fail(new Error(`Bergamot node worker message error: ${getErrorMessage(cause)}`));
+	};
+
+	const onExit = (code: number): void => {
+		fail(new Error(`Bergamot node worker exited unexpectedly with code ${code}`));
+	};
+
+	worker.on('error', onError);
+	worker.on('messageerror', onMessageError);
+	worker.on('exit', onExit);
+
+	return () => {
+		worker.off('error', onError);
+		worker.off('messageerror', onMessageError);
+		worker.off('exit', onExit);
+	};
+};
+
+export class NodeWorkerBergamotEngine implements IBergamotEngine {
+	private readonly engine: IBergamotEngine;
+
+	constructor(options: NodeWorkerBergamotEngineOptions = {}) {
+		this.engine = createComlinkWorkerEngine<Worker>({
+			engineName: 'NodeWorkerBergamotEngine',
+			timeoutMs: options.timeoutMs ?? DEFAULT_WORKER_TIMEOUT_MS,
+			spawnWorker: () => spawnNodeWorker(options.createWorker),
+			endpoint: nodeEndpoint,
+			watchFailures: watchNodeFailures,
+			terminateWorker: (worker) => worker.terminate().then(() => undefined),
+		});
+	}
+
+	public initialize(options?: BergamotEngineOptions): Promise<void> {
+		return this.engine.initialize(options);
 	}
 
 	public hasTranslationModel(direction: LanguagesDirection): Promise<boolean> {
-		return this.getRemoteEngine().hasTranslationModel(direction);
+		return this.engine.hasTranslationModel(direction);
 	}
 
 	public loadTranslationModel(
 		direction: LanguagesDirection,
 		buffers: ModelBuffers,
 	): Promise<void> {
-		return this.getRemoteEngine().loadTranslationModel(direction, buffers);
+		return this.engine.loadTranslationModel(direction, buffers);
 	}
 
 	public freeTranslationModel(direction: LanguagesDirection): Promise<void> {
-		return this.getRemoteEngine().freeTranslationModel(direction);
+		return this.engine.freeTranslationModel(direction);
 	}
 
 	public translate(
 		request: BergamotTranslateRequest,
 	): Promise<BergamotTranslateResult[]> {
-		return this.getRemoteEngine().translate(request);
+		return this.engine.translate(request);
 	}
 
-	public async dispose(): Promise<void> {
-		const remote = this.remoteEngine;
-		const worker = this.worker;
-
-		this.remoteEngine = null;
-		this.worker = null;
-
-		if (remote) {
-			try {
-				await remote.dispose();
-				remote[Comlink.releaseProxy]();
-			} catch (error) {
-				// The worker may already be dead or its engine failed to
-				// dispose; terminating below reaps the thread either way.
-				void error;
-			}
-		}
-
-		if (worker) {
-			await worker.terminate();
-		}
-	}
-
-	private getRemoteEngine(): Comlink.Remote<IBergamotEngine> {
-		if (!this.remoteEngine) {
-			throw new Error(
-				'NodeWorkerBergamotEngine is not initialized. Call initialize() first.',
-			);
-		}
-		return this.remoteEngine;
+	public dispose(): Promise<void> {
+		return this.engine.dispose();
 	}
 }

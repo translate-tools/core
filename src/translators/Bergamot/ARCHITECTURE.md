@@ -69,6 +69,10 @@ BergamotTranslator (implements BaseTranslator / TranslatorConstructor)
 - **`IBergamotModelProvider.getModel()`**: Throws if a specific direct model does not exist or fails to load/download.
 - **`CachedBergamotModelProvider`**: Logs warnings and degrades gracefully on storage read/write errors (matches `SchedulerWithCache` pattern in this repo).
 
+### Worker Engine Failure Handling
+- **`createComlinkWorkerEngine` factory**: shared transport lifecycle composed by both `WorkerBergamotEngine` and `NodeWorkerBergamotEngine` — validates the worker factory/result, listens to transport failures (`error`, `messageerror`, Node `exit`), rejects pending RPCs when the transport fails, enforces a configurable per-RPC `timeoutMs` (default 120_000; `0` disables), and disposes by cancelling pending calls and terminating the worker directly instead of awaiting a potentially hung remote `dispose()`.
+- **Platform adapters** are thin `IBergamotEngine` delegates configured with spawn/endpoint/listener/terminate callbacks; the browser adapter additionally passes `transferBuffers` to the shared factory.
+
 ---
 
 ## 4. WASM Package & Build Configuration
@@ -106,6 +110,7 @@ The compiled Bergamot WASM binary and universal JS bindings (ESM + CJS + TypeScr
   - `*.probes.test.ts`: adversarial invariant probes.
   - `*.stress.test.ts`: heavy repeated workloads and lifecycle stress.
   - `*.timeout.test.ts`: live-network timeout proof.
+  - `*.failures.test.ts` / `*.failures.browser.test.ts`: worker/transport failure specs.
   - `*.browser.test.ts`: real-browser tests.
 - `vitest.config.mts` loads `.env` (`HEADLESS_BROWSER`, `PLAYWRIGHT_BROWSER_PATH`) and configures two Vitest projects:
   - **`node`**: runs all `*.test.ts` except `*.browser.test.ts` in Node.js.
