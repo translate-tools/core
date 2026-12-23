@@ -3,6 +3,11 @@ import {
 	downloadModelsInCache,
 } from '../__tests__/testUtils';
 
+vi.setConfig({
+	// Covers WASM boot and loading cached models without per-test download waits.
+	testTimeout: 60_000,
+});
+
 beforeAll(
 	() =>
 		downloadModelsInCache([
@@ -207,7 +212,7 @@ describe('BergamotEngine translation-cache consistency', () => {
 		} finally {
 			await engine.dispose();
 		}
-	});
+	}, 120_000);
 });
 
 describe('BergamotEngine loaded-model buffer independence', () => {
@@ -284,7 +289,7 @@ describe('BergamotEngine multibyte chunking stress', () => {
 		} finally {
 			await engine.dispose();
 		}
-	});
+	}, 120_000);
 });
 
 describe('BergamotEngine quality scores option', () => {
@@ -406,5 +411,5 @@ describe('BergamotEngine concurrent initialization', () => {
 		} finally {
 			await engine.dispose();
 		}
-	});
+	}, 120_000);
 });

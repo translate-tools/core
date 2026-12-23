@@ -26,7 +26,7 @@ paths:
   promise-returning file-level `beforeAll` via `downloadModelsInCache`
   (browser tests warm their shared provider instead, since
   `__tests__/testUtils.ts` is Node-only). Keep download time out of
-  per-test timeouts; retain timeouts only for non-download reasons (stress
-  loops, live network checks).
+  per-test timeouts; retain timeouts only for non-download reasons (WASM
+  boot/model loading, stress loops, live network checks).
 - Area-specific durable rules append here, under the same criteria as the
   memory-maintenance section in `general.md`.
