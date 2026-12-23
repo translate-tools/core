@@ -6,10 +6,7 @@ import {
 	BergamotTranslateResult,
 	IBergamotEngine,
 } from '../types';
-import {
-	createComlinkWorkerEngine,
-	DEFAULT_WORKER_TIMEOUT_MS,
-} from './workerEngine';
+import { createComlinkWorkerEngine, DEFAULT_WORKER_TIMEOUT_MS } from './workerEngine';
 
 export type WorkerBergamotEngineOptions = {
 	/**
