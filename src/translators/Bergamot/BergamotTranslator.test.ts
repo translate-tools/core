@@ -6,7 +6,14 @@ import {
 	createOfflineTestBergamotTranslator,
 } from './__tests__/modelSources';
 
-beforeAll(() => downloadModelsInCache([{ from: 'en', to: 'ru' }]), 180_000);
+beforeAll(
+	() =>
+		downloadModelsInCache([
+			{ from: 'en', to: 'ru' },
+			{ from: 'en', to: 'ja' },
+		]),
+	180_000,
+);
 
 describe('BergamotTranslator', () => {
 	const { translator } = createCachedTestBergamotTranslator();
@@ -67,6 +74,18 @@ describe('BergamotTranslator', () => {
 		expect(translations).toHaveLength(2);
 		expect(translations[0]?.toLowerCase()).toMatch(/привет|здравствуй|мир/);
 		expect(translations[1]?.toLowerCase()).toMatch(/доброе|утро/);
+	});
+
+	test('Translates a batch of phrases from English to Japanese', async () => {
+		const translations = await translator.translateBatch(
+			['I am Anthony', 'How are you?'],
+			'en',
+			'ja',
+		);
+
+		expect(translations).toHaveLength(2);
+		expect(translations[0]?.toLowerCase()).toMatch(/私/);
+		expect(translations[1]?.toLowerCase()).toMatch(/お/);
 	});
 
 	test('Throws when requesting a direction with no available route', async () => {
