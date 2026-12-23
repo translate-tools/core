@@ -75,22 +75,26 @@ or hand-fix style — run `npm run prettify` or use the editor formatter.
 
 # Documentation
 
-- Every package, project, or tool you mention gets a link (npm, GitHub, or registry URL).
-- Claims about third-party projects (abandonment, versions, contents) must be backed by fetched evidence (registry data, manifests), never from memory.
+- Docs record only significant decisions with rationale and trade-offs; never
+  restate code/config (API inventories, entity tables, workflow steps, config
+  values, stale roadmaps). Before writing/restructuring docs, explain what
+  will be documented and what is deliberately left to code/rules. Prefer short
+  module READMEs; link instead of duplicating and delete superseded docs in
+  the same task.
+- Every package, project, or tool mention gets a link (npm, GitHub, or registry
+  URL); claims about third-party projects need fetched evidence, never memory.
 
 # Memory maintenance
 
-At the end of every task, and whenever the user states or corrects a
-constraint, check whether it is a durable rule: cross-task, general, not
-already captured in code/config/docs, and true of the repo as it stands
-(never intentions). If it qualifies, record it:
+At the end of every task, and whenever the user states or corrects a constraint,
+check whether it is a durable rule: cross-task, general, not already captured
+in code/config/docs, and true of the repo as it stands (never intentions):
 
 - Repo-wide -> this file; area-specific -> that area's conditional rules
   file (`paths:` frontmatter).
 - Merge and dedupe on append; rewrite rather than pile up.
 - Never record task state, unlanded designs, machine/editor observations,
   or one-off specifics. When in doubt, leave it out.
-- Fix or delete rules that stop matching reality, in the same task.
-- Keep this file under ~100 lines; it is injected into every task.
-- List memory edits separately from code changes so the user can reject
-  them.
+- Fix or delete rules that stop matching reality, in the same task. Keep this
+  file under ~100 lines; it is injected into every task.
+- List memory edits separately from code changes so the user can reject them.
