@@ -5,7 +5,11 @@ import { BergamotCachedModelProvider } from './model/BergamotCachedModelProvider
 import { BergamotModelRouter } from './model/BergamotModelRouter';
 import { BergamotRegistryModelProvider } from './model/registry/BergamotRegistryModelProvider';
 import { BergamotMemoryModelStorage } from './model/storage/BergamotMemoryModelStorage';
-import { IBergamotModelProvider, IBergamotModelRouter } from './model/types';
+import {
+	IBergamotModelProvider,
+	IBergamotModelRouter,
+	IBergamotModelStorage,
+} from './model/types';
 import { TranslationDirection } from './types';
 
 const MAX_MODEL_LOAD_ATTEMPTS = 2;
@@ -16,6 +20,12 @@ export type BergamotTranslatorOptions = {
 	 * Defaults to a memory-cached standard registry provider.
 	 */
 	modelProvider?: IBergamotModelProvider;
+
+	/**
+	 * Storage used by the default model provider, e.g. for offline caching.
+	 * Defaults to in-memory storage. Ignored when `modelProvider` is supplied.
+	 */
+	modelStorage?: IBergamotModelStorage;
 
 	/**
 	 * Stateless router resolving direct or pivoted model routes. Defaults to
@@ -63,7 +73,7 @@ export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions
 			options.modelProvider ??
 			new BergamotCachedModelProvider(
 				new BergamotRegistryModelProvider(),
-				new BergamotMemoryModelStorage(),
+				options.modelStorage ?? new BergamotMemoryModelStorage(),
 			);
 		this.router = options.router ?? new BergamotModelRouter();
 		this.engineOptions = options.engineOptions;

@@ -59,5 +59,5 @@ Definition of done (mirrors `.clinerules/general.md`):
   (`wasmUrl`, `wasmBinary`, `cacheSize`) out of the translator's
   `engineOptions` forwarding and onto engine constructors; the translator
   stops configuring engines.
-- From the Bergamot roadmap: `IndexedDBModelStorage`, relative-URL
-  registries + checksum verification, convenience presets.
+- From the Bergamot roadmap: relative-URL registries + checksum
+  verification, convenience presets.

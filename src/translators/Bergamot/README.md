@@ -8,14 +8,14 @@ Local machine translation powered by [Bergamot](https://github.com/browsermt/ber
 - `IBergamotEngine` owns WASM execution; in-process, browser-worker, and Node-worker runtimes share this interface.
 - `IBergamotModelRouter` is pure routing: a direct route or one pivot hop.
 - `IBergamotModelProvider` supplies direct models; registry, cached, and offline providers differ only in sourcing.
-- `IBergamotModelStorage` persists direct model buffers; filesystem and memory adapters are swappable.
+- `IBergamotModelStorage` persists direct model buffers; filesystem, IndexedDB, and memory adapters are swappable.
 - Language availability and input size are capabilities of the active model provider and engine; query `getAvailableLanguages()` and rely on engine segmentation rather than fixed language lists or character caps.
 
 ## Decisions
 
 ### Isomorphic core, platform adapters behind namespace barrels
 
-WASM execution, routing, provider composition, and translation stay environment-neutral. Node filesystem storage and the two worker runtimes are opt-in imports through `Bergamot/node` and `Bergamot/browser`, so browser bundles never pull Node built-ins and Node consumers do not see DOM worker types. Environment preset classes (`BergamotNodeTranslator`, `BergamotBrowserTranslator`) live only in those namespace modules and compose the core translator with worker and persistence defaults. Browser defaults resolve the packaged worker and WASM asset through static `new URL(..., import.meta.url)` expressions, so standard bundlers emit both assets without manual imports; explicit `worker`/`wasmUrl` options remain for non-standard setups.
+WASM execution, routing, provider composition, and translation stay environment-neutral. Node filesystem storage, browser IndexedDB storage, and the two worker runtimes are opt-in imports through `Bergamot/node` and `Bergamot/browser`, so browser bundles never pull Node built-ins and Node consumers do not see DOM worker types. Environment preset classes (`BergamotNodeTranslator`, `BergamotBrowserTranslator`) live only in those namespace modules and compose the core translator with worker and persistence defaults: Node persists models on disk, browser defaults to in-memory storage and accepts persistent adapters such as `BergamotIndexedDBModelStorage` through the `modelStorage` option. Browser defaults resolve the packaged worker and WASM asset through static `new URL(..., import.meta.url)` expressions, so standard bundlers emit both assets without manual imports; explicit `worker`/`wasmUrl` options remain for non-standard setups.
 
 ### Loaded-model residency is a byte-budget policy
 
@@ -23,7 +23,7 @@ The engine owns WASM generations and model handles; `IBergamotModelResidencyMana
 
 ### Sourcing, routing, caching, and persistence are separate concerns
 
-Routing only inspects available directions and never performs I/O. Providers supply direct models only; offline availability comes from persisting those direct models and composing offline or cached providers around storage. This keeps pivot support language-agnostic and makes offline availability checks work without special-case network code.
+Routing only inspects available directions and never performs I/O. Providers supply direct models only; offline availability comes from persisting those direct models and composing offline or cached providers around storage. This keeps pivot support language-agnostic and makes offline availability checks work without special-case network code. Browser storage (`BergamotIndexedDBModelStorage`) stores each direction as one atomic record keyed by `[from, to]`; `list` reads only keys, and reads validate records before returning buffers.
 
 ### Own WASM generations explicitly
 
@@ -44,4 +44,3 @@ Tests live beside their targets and are classified by suffix (specs, probes, str
 ## Deferred
 
 - Worker-manager layer: routing, pooling, model co-location, and crash recovery across worker engines.
-- Browser persistence adapter for cached models.

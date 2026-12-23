@@ -7,3 +7,5 @@ export type { BergamotBrowserTranslatorOptions } from './BergamotBrowserTranslat
 export { BergamotBrowserTranslator } from './BergamotBrowserTranslator';
 export type { BergamotWebWorkerEngineOptions } from './engine/worker/BergamotWebWorkerEngine';
 export { BergamotWebWorkerEngine } from './engine/worker/BergamotWebWorkerEngine';
+export { BergamotIndexedDBModelStorage } from './model/storage/BergamotIndexedDBModelStorage';
+export type { BergamotIndexedDBModelStorageOptions } from './model/storage/BergamotIndexedDBModelStorage';
