@@ -1,5 +1,5 @@
 import { createFallbackTranslator } from './FallbackTranslator';
-import { GoogleTranslator, GoogleTranslatorTokenFree } from './GoogleTranslator';
+import { GoogleTranslator } from './GoogleTranslator';
 import { TartuNLPTranslator } from './TartuNLPTranslator';
 import { YandexTranslator } from './unstable/YandexTranslator';
 
@@ -18,11 +18,6 @@ const FallbackTranslator = createFallbackTranslator([
 		translator: new GoogleTranslator(),
 		languages: new Set(GoogleTranslator.getSupportedLanguages()),
 		languageDetection: GoogleTranslator.isSupportedAutoFrom(),
-	},
-	{
-		translator: new GoogleTranslatorTokenFree(),
-		languages: new Set(GoogleTranslatorTokenFree.getSupportedLanguages()),
-		languageDetection: GoogleTranslatorTokenFree.isSupportedAutoFrom(),
 	},
 ]);
 

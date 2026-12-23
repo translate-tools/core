@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { isLanguageCodeISO639v1, isLanguageCodeISO639v2 } from '../../languages/codes';
 
 import { DeepLTranslator } from '../DeepLTranslator';
-import { GoogleTranslator, GoogleTranslatorTokenFree } from '../GoogleTranslator';
+import { GoogleTranslator } from '../GoogleTranslator';
 import { ChatGPTLLMTranslator } from '../LLMTranslators/ChatGPTLLMTranslator';
 import { GeminiLLMTranslator } from '../LLMTranslators/GeminiLLMTranslator';
 import { TranslatorConstructor } from '../Translator';
@@ -30,10 +30,7 @@ const targetTranslators = new Set(
 );
 
 // Verify types
-const translators: TranslatorConstructor[] = [
-	GoogleTranslator,
-	GoogleTranslatorTokenFree,
-].filter(
+const translators: TranslatorConstructor[] = [GoogleTranslator].filter(
 	(translator) =>
 		targetTranslators.size === 0 || targetTranslators.has(translator.translatorName),
 );

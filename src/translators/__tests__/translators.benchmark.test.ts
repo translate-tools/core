@@ -1,5 +1,7 @@
-import { BergamotEngine, BergamotTranslator } from '../Bergamot';
-import { GoogleTranslator, GoogleTranslatorTokenFree } from '../GoogleTranslator';
+import { BergamotTranslator } from '../Bergamot';
+import { createTestNodeWorker } from '../Bergamot/__tests__/nodeWorker';
+import { NodeWorkerBergamotEngine } from '../Bergamot/node';
+import { GoogleTranslator } from '../GoogleTranslator';
 import { TranslatorConstructor } from '../Translator';
 import { getTranslatorsScore } from './benchmark';
 
@@ -29,10 +31,9 @@ Linguist бесплатный проект с открытым исходным 
 
 const translators: TranslatorConstructor[] = [
 	GoogleTranslator,
-	GoogleTranslatorTokenFree,
 	class extends BergamotTranslator {
 		constructor() {
-			super(new BergamotEngine());
+			super(new NodeWorkerBergamotEngine({ createWorker: createTestNodeWorker }));
 		}
 	},
 ];
