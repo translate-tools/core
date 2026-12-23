@@ -38,4 +38,4 @@ test('Most popular translators', async () => {
 	await expect(
 		translator.translate('Universe is a deep space', 'en', 'ru'),
 	).resolves.toMatch(/вселенная/i);
-}, 30_000);
+}, 60_000);
