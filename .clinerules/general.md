@@ -39,10 +39,37 @@ or hand-fix style — run `npm run prettify` or use the editor formatter.
 
 # Testing
 
-- Tests follow idiomatic vitest style: `onTestFinished` for per-test resource
-  cleanup, never try/finally around handles; `afterAll` only for file-scoped
-  teardown. Exception: when deletion sequencing itself is the asserted
-  behavior, delete explicitly inline.
+- Tests are executable specifications: assert observable behavior and
+  invariants through public APIs. Mock only system boundaries (fetchers,
+  filesystem, clocks); never mock the unit under test. Real-resource
+  integration/probe tests stay mock-free.
+- Put expensive shared setup in a file-level promise-returning `beforeAll`
+  and load only what that file uses: `beforeAll(() => preload([...]), 180_000)`.
+  When a hook only returns one promise, return it directly instead of wrapping
+  it in `async`/`await`. Keep download/setup cost out of per-test timeouts.
+- Timeouts are failure caps, not sleeps. Set a file-level extended
+  `vi.setConfig({ testTimeout })` for the file's baseline when engine/WASM boot
+  or other shared overhead exceeds Vitest's default; add a per-test timeout
+  only when that test has a concrete extra cost (large stress loop, multiple
+  heavy model loads, parallel boots, live-network check). Never add a large
+  unexplained timeout.
+- Use `onTestFinished` for per-test cleanup (dispose engines, translators,
+  workers; clear intervals; restore spies and globals), registered immediately
+  after acquiring the resource. Never wrap test bodies in `try/finally` for
+  cleanup; `try/catch` is appropriate only when rejected behavior is asserted.
+  Reserve `afterAll` for file-/describe-scoped shared resources. Exception:
+  when deletion sequencing itself is the asserted behavior, delete explicitly
+  inline.
+- Prefer hermetic, deterministic tests: inject fakes for external systems and
+  isolate unavoidable live-network checks in a dedicated test. Do not depend on
+  wall-clock timing, shared mutable module state, or test order; if order is
+  inherently required, document it.
+- One behavior per test with a descriptive name; keep assertions focused on
+  outcomes, and make stress/perf tests state their workload and thresholds.
+  Use minimal purpose-built fixtures that still mirror real input shapes.
+- Tests are excluded from eslint but remain type-checked by tsc and checked by
+  prettier; keep them clean and warning-free anyway. Run the relevant test
+  file(s), then the full Vitest projects per the done definition.
 
 # Documentation
 
