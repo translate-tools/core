@@ -1,4 +1,14 @@
-import { createCachedTestBergamotTranslator } from '../__tests__/testUtils';
+import {
+	createCachedTestBergamotTranslator,
+	downloadModelsInCache,
+} from '../__tests__/testUtils';
+
+beforeAll(async () => {
+	await downloadModelsInCache([
+		{ from: 'en', to: 'ru' },
+		{ from: 'ru', to: 'en' },
+	]);
+}, 180_000);
 
 /**
  * Regression proofs against the real engine: actual WASM module and downloaded
@@ -78,7 +88,7 @@ describe('BergamotEngine resource-safety regressions', () => {
 		} finally {
 			await engine.dispose();
 		}
-	}, 120_000);
+	});
 
 	test('Resolves with an empty result for an empty text batch', async () => {
 		const { engine, modelProvider } = createCachedTestBergamotTranslator();
@@ -105,5 +115,5 @@ describe('BergamotEngine resource-safety regressions', () => {
 		} finally {
 			await engine.dispose();
 		}
-	}, 120_000);
+	});
 });

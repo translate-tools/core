@@ -10,7 +10,12 @@ import {
 import {
 	createCachedTestBergamotTranslator,
 	createOfflineTestBergamotTranslator,
+	downloadModelsInCache,
 } from './__tests__/testUtils';
+
+beforeAll(async () => {
+	await downloadModelsInCache([{ from: 'en', to: 'ru' }]);
+}, 180_000);
 
 describe('BergamotModelRouter', () => {
 	const router = new BergamotModelRouter({ pivotLanguage: 'en' });
@@ -102,7 +107,7 @@ describe('BergamotTranslator', () => {
 
 		expect(typeof translation).toBe('string');
 		expect(translation.toLowerCase()).toMatch(/привет|здравствуй|мир/);
-	}, 120_000);
+	});
 
 	test('Translates a batch of phrases from English to Russian', async () => {
 		const translations = await translator.translateBatch(
@@ -114,7 +119,7 @@ describe('BergamotTranslator', () => {
 		expect(translations).toHaveLength(2);
 		expect(translations[0]?.toLowerCase()).toMatch(/привет|здравствуй|мир/);
 		expect(translations[1]?.toLowerCase()).toMatch(/доброе|утро/);
-	}, 120_000);
+	});
 
 	test('Throws when requesting a direction with no available route', async () => {
 		await expect(translator.translate('Hello', 'xx', 'yy')).rejects.toThrow(
@@ -124,12 +129,6 @@ describe('BergamotTranslator', () => {
 });
 
 describe('Works completely offline from disk cache', () => {
-	beforeAll(async () => {
-		const { modelProvider } = createCachedTestBergamotTranslator();
-
-		await modelProvider.getModel({ from: 'en', to: 'ru' });
-	});
-
 	test('Cached models can be used offline', async () => {
 		const { translator: offlineTranslator } = createOfflineTestBergamotTranslator();
 
@@ -146,5 +145,5 @@ describe('Works completely offline from disk cache', () => {
 		} finally {
 			await offlineTranslator.dispose();
 		}
-	}, 60_000);
+	});
 });

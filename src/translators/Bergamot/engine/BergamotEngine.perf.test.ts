@@ -1,4 +1,7 @@
-import { createCachedTestBergamotTranslator } from '../__tests__/testUtils';
+import {
+	createCachedTestBergamotTranslator,
+	downloadModelsInCache,
+} from '../__tests__/testUtils';
 
 vi.setConfig({
 	// Limit concurrency for accurate measurements
@@ -6,10 +9,8 @@ vi.setConfig({
 });
 
 beforeAll(async () => {
-	const { modelProvider } = createCachedTestBergamotTranslator();
-
-	await modelProvider.getModel({ from: 'en', to: 'ru' });
-});
+	await downloadModelsInCache([{ from: 'en', to: 'ru' }]);
+}, 180_000);
 
 describe('BergamotEngine re-initialization stability', () => {
 	// Every initialize() replaces module/service/models without disposing the

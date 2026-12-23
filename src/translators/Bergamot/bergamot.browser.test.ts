@@ -15,9 +15,13 @@ const createBrowserModelProvider = () =>
 		new MemoryModelStorage(),
 	);
 
-describe('BergamotTranslator (Browser)', () => {
-	const modelProvider = createBrowserModelProvider();
+const modelProvider = createBrowserModelProvider();
 
+beforeAll(async () => {
+	await modelProvider.getModel({ from: 'en', to: 'ru' });
+}, 180_000);
+
+describe('BergamotTranslator (Browser)', () => {
 	test('Translates in browser main thread using BergamotEngine', async () => {
 		const engine = new BergamotEngine();
 		const translator = new BergamotTranslator(engine, {
@@ -33,7 +37,7 @@ describe('BergamotTranslator (Browser)', () => {
 		} finally {
 			await translator.dispose();
 		}
-	}, 120_000);
+	});
 
 	test('Lazily spawns a real Web Worker via Comlink and translates off the main thread', async () => {
 		const createWorkerSpy = vi.fn(
@@ -72,5 +76,5 @@ describe('BergamotTranslator (Browser)', () => {
 		} finally {
 			await translator.dispose();
 		}
-	}, 120_000);
+	});
 });

@@ -1,4 +1,14 @@
-import { createCachedTestBergamotTranslator } from '../__tests__/testUtils';
+import {
+	createCachedTestBergamotTranslator,
+	downloadModelsInCache,
+} from '../__tests__/testUtils';
+
+beforeAll(async () => {
+	await downloadModelsInCache([
+		{ from: 'en', to: 'ru' },
+		{ from: 'tr', to: 'en' },
+	]);
+}, 180_000);
 
 /**
  * Engine-focused attack probes against the real WASM engine: public API only,
@@ -60,7 +70,7 @@ describe('BergamotEngine failure-path cleanup', () => {
 const SHARED_DIRECTION = { from: 'en', to: 'ru' };
 
 describe('BergamotEngine input boundaries', () => {
-	// One shared engine for the whole battery: wasm init and model download are
+	// One shared engine for the whole battery: wasm init and model load are
 	// paid once through a memoized boot running inside the first test's timeout.
 	const { engine, modelProvider } = createCachedTestBergamotTranslator();
 
@@ -195,7 +205,7 @@ describe('BergamotEngine translation-cache consistency', () => {
 		} finally {
 			await engine.dispose();
 		}
-	}, 180_000);
+	});
 });
 
 describe('BergamotEngine loaded-model buffer independence', () => {
@@ -236,7 +246,7 @@ describe('BergamotEngine loaded-model buffer independence', () => {
 		} finally {
 			await engine.dispose();
 		}
-	}, 120_000);
+	});
 });
 
 describe('BergamotEngine multibyte chunking stress', () => {
@@ -272,7 +282,7 @@ describe('BergamotEngine multibyte chunking stress', () => {
 		} finally {
 			await engine.dispose();
 		}
-	}, 180_000);
+	});
 });
 
 describe('BergamotEngine quality scores option', () => {
@@ -301,7 +311,7 @@ describe('BergamotEngine quality scores option', () => {
 		} finally {
 			await engine.dispose();
 		}
-	}, 120_000);
+	});
 });
 
 describe('BergamotEngine degenerate route arrays', () => {
@@ -337,7 +347,7 @@ describe('BergamotEngine degenerate route arrays', () => {
 		} finally {
 			await engine.dispose();
 		}
-	}, 120_000);
+	});
 });
 
 describe('BergamotEngine option validation', () => {
@@ -363,7 +373,7 @@ describe('BergamotEngine option validation', () => {
 		} finally {
 			await engine.dispose();
 		}
-	}, 120_000);
+	});
 });
 
 describe('BergamotEngine concurrent initialization', () => {
@@ -394,5 +404,5 @@ describe('BergamotEngine concurrent initialization', () => {
 		} finally {
 			await engine.dispose();
 		}
-	}, 120_000);
+	});
 });

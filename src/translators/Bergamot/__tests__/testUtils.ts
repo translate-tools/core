@@ -7,6 +7,7 @@ import {
 	BergamotTranslator,
 	CachedBergamotModelProvider,
 	FileSystemModelStorage,
+	LanguagesDirection,
 	MozillaBergamotRegistryProvider,
 	RegistryBergamotModelProvider,
 	StorageBergamotModelProvider,
@@ -34,6 +35,22 @@ const findBergamotTestCacheDir = (startDir: string = __dirname): string => {
 		}
 		currentDir = parentDir;
 	}
+};
+
+export const downloadModelsInCache = async (
+	languages: LanguagesDirection[],
+	cacheDir: string = findBergamotTestCacheDir(),
+) => {
+	const storage = new FileSystemModelStorage(cacheDir);
+
+	const modelProvider = new CachedBergamotModelProvider(
+		new RegistryBergamotModelProvider({
+			registryProvider: new MozillaBergamotRegistryProvider(),
+		}),
+		storage,
+	);
+
+	await Promise.all(languages.map((direction) => modelProvider.getModel(direction)));
 };
 
 /**

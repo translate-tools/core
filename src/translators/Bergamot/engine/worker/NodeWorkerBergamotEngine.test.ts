@@ -3,6 +3,7 @@ import { Worker } from 'node:worker_threads';
 import {
 	createCachedTestBergamotTranslator,
 	createTestNodeWorker,
+	downloadModelsInCache,
 } from '../../__tests__/testUtils';
 import { LanguagesDirection } from '../../types';
 
@@ -17,6 +18,10 @@ const EN_RU: LanguagesDirection = { from: 'en', to: 'ru' };
 const HELLO_EN = 'Hello world';
 const CYRILLIC_PATTERN = /привет|здравствуй|мир/;
 
+beforeAll(async () => {
+	await downloadModelsInCache([{ from: 'en', to: 'ru' }]);
+}, 180_000);
+
 describe('NodeWorkerBergamotEngine', () => {
 	const { modelProvider } = createCachedTestBergamotTranslator();
 
@@ -30,7 +35,7 @@ describe('NodeWorkerBergamotEngine', () => {
 		const buffers = await modelProvider.getModel(EN_RU);
 
 		await engine.loadTranslationModel(EN_RU, buffers);
-	}, 240_000);
+	});
 
 	afterAll(async () => {
 		await engine.dispose();
@@ -44,7 +49,7 @@ describe('NodeWorkerBergamotEngine', () => {
 
 		expect(typeof result?.target.text).toBe('string');
 		expect(result?.target.text.toLowerCase()).toMatch(CYRILLIC_PATTERN);
-	}, 120_000);
+	});
 
 	test('Keeps the main event loop responsive during translation', async () => {
 		let ticks = 0;
@@ -65,7 +70,7 @@ describe('NodeWorkerBergamotEngine', () => {
 
 		// An in-process synchronous WASM call would starve this timer entirely.
 		expect(ticks).toBeGreaterThan(0);
-	}, 120_000);
+	});
 
 	test('dispose() terminates the thread and rejects subsequent calls', async () => {
 		const terminateSpy = vi.spyOn(Worker.prototype, 'terminate');
@@ -97,5 +102,5 @@ describe('NodeWorkerBergamotEngine', () => {
 		).toThrow(notInitialized);
 
 		expect(() => disposable.hasTranslationModel(EN_RU)).toThrow(notInitialized);
-	}, 180_000);
+	});
 });
