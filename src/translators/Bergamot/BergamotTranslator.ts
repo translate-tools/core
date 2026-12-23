@@ -54,6 +54,21 @@ export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions
 		return false;
 	}
 
+	public static getSupportedLanguages() {
+		// eslint-disable
+		// prettier-ignore
+		return [
+			'af', 'ar', 'az', 'be', 'bg', 'bn', 'bs', 'ca', 'cs', 'da',
+			'de', 'el', 'en', 'es', 'et', 'eu', 'fa', 'fi', 'fr', 'gl',
+			'gu', 'hbs', 'he', 'hi', 'hr', 'hu', 'id', 'is', 'it', 'ja',
+			'kn', 'ko', 'lt', 'lv', 'ml', 'mr', 'ms', 'nb', 'nl', 'nn',
+			'no', 'pl', 'pt', 'ro', 'ru', 'sk', 'sl', 'sq', 'sr', 'sv',
+			'ta', 'te', 'th', 'tl', 'tr', 'ug', 'uk', 'ur', 'vi', 'zh',
+			'zh_hant'
+		]
+		// eslint-enable
+	}
+
 	private readonly engine: IBergamotEngine;
 	private readonly modelProvider: IBergamotModelProvider;
 	private readonly router: IBergamotModelRouter;
