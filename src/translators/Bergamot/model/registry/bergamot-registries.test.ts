@@ -1,3 +1,4 @@
+import { BergamotAggregatedRegistryProvider } from '../..';
 import { TranslationDirection } from '../../types';
 import { BergamotLegacyRegistryProvider } from './BergamotLegacyRegistryProvider';
 import { BergamotMozillaRegistryProvider } from './BergamotMozillaRegistryProvider';
@@ -45,5 +46,24 @@ describe.each(models)('$name', ({ create, expectedLanguagePairs }) => {
 			}
 			return true;
 		});
+	});
+});
+
+describe('Snapshots', () => {
+	test('Full list of supported languages', async () => {
+		const provider = new BergamotAggregatedRegistryProvider([
+			new BergamotMozillaRegistryProvider(),
+			new BergamotLegacyRegistryProvider(),
+		]);
+
+		await expect(
+			provider
+				.getModels()
+				.then((models) =>
+					Array.from(
+						new Set(models.map((model) => [model.from, model.to]).flat()),
+					).sort(),
+				),
+		).resolves.toMatchSnapshot();
 	});
 });
