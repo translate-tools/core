@@ -11,8 +11,8 @@ as `anylang`; dual-tree build via tsdown (unbundled, `.d.ts`, sourcemaps):
   contract helpers (`Translator`, `FallbackTranslator`, `FakeTranslator`),
   stable API translators (`GoogleTranslator`, `DeepLTranslator`,
   `TartuNLPTranslator`), LLM translators (`LLMTranslators`), and
-  `Bergamot` — the local-WASM subsystem, documented in depth in
-  [src/translators/Bergamot/ARCHITECTURE.md](src/translators/Bergamot/ARCHITECTURE.md).
+  `Bergamot` — the local-WASM subsystem, documented in
+  [src/translators/Bergamot/README.md](src/translators/Bergamot/README.md).
 - `src/utils/` — shared utilities (`fetcher`, …).
 - `examples/smoke/` — clean-room smoke cases (5) that run the packed
   tarball inside Docker via `npm run test:package`.
@@ -33,8 +33,8 @@ as `anylang`; dual-tree build via tsdown (unbundled, `.d.ts`, sourcemaps):
 WASM bytes resolve in order: `wasmBinary` -> `wasmUrl` (fetched; required
 for bundler-hosted browsers) -> Node `createRequire` + `fs.readFile` ->
 browser-relative `./bergamot-translator-worker.wasm`. Three execution modes:
-in-process, browser worker (Comlink), Node worker (Comlink over
-`worker_threads`). Details: Bergamot ARCHITECTURE.md §2 (entities), §4 (WASM).
+in-process, browser worker, Node worker. Details:
+[Bergamot README](src/translators/Bergamot/README.md).
 
 ## Verification
 

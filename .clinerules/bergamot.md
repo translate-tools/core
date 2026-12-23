@@ -7,16 +7,15 @@ paths:
 # Bergamot translator
 
 - Three execution modes: in-process `BergamotEngine`, browser worker
-  (`WorkerBergamotEngine`, Comlink over `postMessage`), Node worker
-  (`NodeWorkerBergamotEngine`, Comlink over `worker_threads`). Platform
-  engines live in namespace barrels (`Bergamot/browser`, `Bergamot/node`);
-  the main barrel holds only the isomorphic core.
-- Depth lives in `src/translators/Bergamot/ARCHITECTURE.md`; the root
-  `ARCHITECTURE.md` has the cross-package layer map. Read them before
-  restructuring engine, worker, or registry code.
+  (`WorkerBergamotEngine`), Node worker (`NodeWorkerBergamotEngine`). Platform
+  engines live in namespace barrels (`Bergamot/browser`, `Bergamot/node`); the
+  main barrel holds only the isomorphic core.
+- Architecture decisions live in `src/translators/Bergamot/README.md`; the
+  root `ARCHITECTURE.md` has the cross-package layer map. Read them before
+  restructuring engine, worker, registry, or storage code.
 - Node test trap: Node ignores `--import`/loader ESM flags for CJS-format
   worker entries. TS worker tests must spawn via
-  `execArgv: ['--require', 'tsx/cjs']` (see `__tests__/testUtils.ts`);
+  `execArgv: ['--require', 'tsx/cjs']` (see `__tests__/nodeWorker.ts`);
   production stays flagless and spawns the compiled `.js` sibling via
   `import.meta.url`.
 - Routing, pooling, model co-location, and crash recovery are deferred to a
