@@ -1,9 +1,8 @@
 {
 	"name": "anylang",
 	"version": "4.0.0",
-	"description": "TypeScript translation library for Node.js, Deno, Bun, browsers, and Web Workers: Google Translate, DeepL, Yandex, LibreTranslate, ChatGPT/Gemini LLMs, and offline Bergamot WASM translation, with batching, caching, fallbacks, and TTS.",
+	"description": "TypeScript translation library: Google Translate, DeepL, Yandex, LibreTranslate, ChatGPT, Gemini and on-device Bergamot WASM, with batching, caching, fallbacks and TTS. For Node.js, Deno, Bun, browsers and Web Workers.",
 	"keywords": [
-		"api",
 		"batch-translation",
 		"bergamot",
 		"browser",
@@ -21,13 +20,14 @@
 		"llm",
 		"localization",
 		"machine-translation",
-		"node",
 		"nodejs",
 		"offline-translation",
+		"openai",
 		"text-to-speech",
 		"translate",
 		"translation",
 		"translator",
+		"tts",
 		"typescript",
 		"wasm",
 		"web-worker",
@@ -35,14 +35,11 @@
 	],
 	"license": "Apache-2.0",
 	"author": "Robert Vitonsky <https://github.com/vitonsky>",
-	"homepage": "https://github.com/translate-tools/core",
+	"homepage": "https://linguister.io",
 	"type": "commonjs",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/translate-tools/core.git"
-	},
-	"bugs": {
-		"url": "https://github.com/translate-tools/core/issues"
 	},
 	"scripts": {
 		"test": "vitest",
@@ -50,7 +47,7 @@
 		"build": "tsdown",
 		"lint": "tsc --noEmit && prettier \"{*,**/*}.{ts,js,jsx}\" --check && eslint --max-warnings 0 .",
 		"lint:package": "npx --yes publint ./dist",
-		"prettify": "prettier --write **/*.{ts,js} && eslint --fix .",
+		"prettify": "prettier --write \"{*,**/*}.{ts,js,jsx}\" && eslint --fix .",
 		"release": "npm run test:package && npm run build && cd ./dist && npm publish",
 		"release:patch": "npm version patch && npm run release",
 		"release:minor": "npm version minor && npm run release",
@@ -58,7 +55,7 @@
 		"knip": "knip"
 	},
 	"engines": {
-		"node": ">=18"
+		"node": "^20.19.0 || >=22.12.0"
 	},
 	"publishConfig": {
 		"access": "public"
@@ -77,7 +74,6 @@
 		"@commitlint/cli": "^19.8.1",
 		"@commitlint/config-conventional": "^19.8.1",
 		"@eslint/js": "^9.31.0",
-		"@types/jsdom": "^21.1.7",
 		"@types/lodash": "^4.17.20",
 		"@types/node": "^24.19.5",
 		"@typescript-eslint/eslint-plugin": "^8.37.0",
@@ -103,5 +99,8 @@
 		"typescript": "^5.8.3",
 		"typescript-eslint": "^8.37.0",
 		"vitest": "^5.1.2"
+	},
+	"bugs": {
+		"url": "https://github.com/translate-tools/core/issues"
 	}
 }
