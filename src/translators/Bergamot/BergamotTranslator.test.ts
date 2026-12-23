@@ -1,7 +1,8 @@
-import { BergamotTranslator } from '.';
+import { BergamotTranslator, IBergamotModelProvider } from '.';
 import { downloadModelsInCache } from './__tests__/cache';
 import {
 	createCachedTestBergamotTranslator,
+	createCachedTestModelProvider,
 	createOfflineTestBergamotTranslator,
 } from './__tests__/modelSources';
 
@@ -18,8 +19,35 @@ describe('BergamotTranslator', () => {
 		expect(BergamotTranslator.translatorName).toBe('BergamotTranslator');
 		expect(BergamotTranslator.isRequiredKey()).toBe(false);
 		expect(BergamotTranslator.isSupportedAutoFrom()).toBe(false);
-		expect(BergamotTranslator.getSupportedLanguages()).toContain('en');
-		expect(BergamotTranslator.getSupportedLanguages()).toContain('ru');
+	});
+
+	test('Reports available languages from the model provider', async () => {
+		const modelProvider: IBergamotModelProvider = {
+			getAvailableModels: async () => [
+				{ from: 'en', to: 'ru' },
+				{ from: 'tr', to: 'en' },
+			],
+			getModel: async () => {
+				throw new Error('unused in this test');
+			},
+		};
+		const languageTranslator = new BergamotTranslator(undefined, { modelProvider });
+
+		expect(await languageTranslator.getAvailableLanguages()).toEqual([
+			'en',
+			'ru',
+			'tr',
+		]);
+	});
+
+	test('Uses the in-process BergamotEngine by default', async () => {
+		const { modelProvider } = createCachedTestModelProvider();
+		const defaultTranslator = new BergamotTranslator(undefined, { modelProvider });
+		onTestFinished(() => defaultTranslator.dispose());
+
+		const translation = await defaultTranslator.translate('Hello world', 'en', 'ru');
+
+		expect(translation.toLowerCase()).toMatch(/привет|здравствуй|мир/);
 	});
 
 	test('Translates a phrase from English to Russian (with persistent disk cache)', async () => {

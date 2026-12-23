@@ -98,6 +98,43 @@ translator
 // will print "Hallo Welt" in console
 ```
 
+## Local translator
+
+Bergamot translates locally with WASM models. Model files are downloaded on first use and cached for offline use.
+
+### Node.js
+
+```ts
+import { NodeBergamotTranslator } from 'anylang/translators/Bergamot/node';
+
+const translator = new NodeBergamotTranslator();
+
+try {
+	console.log(await translator.translate('Hello world', 'en', 'ru'));
+} finally {
+	await translator.dispose();
+}
+```
+
+Runs translation in a worker thread; models are cached in `~/.cache/anylang/bergamot` by default. Pass `cacheDir` to override.
+
+### Browser
+
+Requires bundler-resolved worker and [`@anylang/bergamot-wasm`](https://www.npmjs.com/package/@anylang/bergamot-wasm) WASM assets:
+
+```ts
+import wasmUrl from '@anylang/bergamot-wasm/wasm?url';
+import BergamotWorker from 'anylang/esm/translators/Bergamot/engine/worker/bergamot.worker.js?worker';
+import { BrowserBergamotTranslator } from 'anylang/esm/translators/Bergamot/browser';
+
+const translator = new BrowserBergamotTranslator(new BergamotWorker(), {
+	wasmUrl,
+});
+
+console.log(await translator.translate('Hello world', 'en', 'ru'));
+await translator.dispose();
+```
+
 ## Unstable translators
 
 **Unstable** translators is placed in `unstable` subdirectory, because it is not purposed for high intensive use because of strict rate limits or other problems.

@@ -1,9 +1,9 @@
+import { FileSystemModelStorage } from '../model/storage/FileSystemModelStorage';
 import { findBergamotTestCacheDir } from './cache';
 import {
 	BergamotEngine,
 	BergamotTranslator,
 	CachedBergamotModelProvider,
-	FileSystemModelStorage,
 	MozillaBergamotRegistryProvider,
 	RegistryBergamotModelProvider,
 	StorageBergamotModelProvider,

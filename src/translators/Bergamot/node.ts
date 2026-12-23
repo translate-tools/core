@@ -5,3 +5,6 @@
  */
 export type { NodeWorkerBergamotEngineOptions } from './engine/worker/NodeWorkerBergamotEngine';
 export { NodeWorkerBergamotEngine } from './engine/worker/NodeWorkerBergamotEngine';
+export { FileSystemModelStorage } from './model/storage/FileSystemModelStorage';
+export type { NodeBergamotTranslatorOptions } from './NodeBergamotTranslator';
+export { NodeBergamotTranslator } from './NodeBergamotTranslator';

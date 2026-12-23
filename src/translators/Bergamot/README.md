@@ -9,12 +9,13 @@ Local machine translation powered by [Bergamot](https://github.com/browsermt/ber
 - `IBergamotModelRouter` is pure routing: a direct route or one pivot hop.
 - `IBergamotModelProvider` supplies direct models; registry, cached, and offline providers differ only in sourcing.
 - `IBergamotModelStorage` persists direct model buffers; filesystem and memory adapters are swappable.
+- Language availability and input size are capabilities of the active model provider and engine; query `getAvailableLanguages()` and rely on engine segmentation rather than fixed language lists or character caps.
 
 ## Decisions
 
 ### Isomorphic core, platform adapters behind namespace barrels
 
-WASM execution, routing, provider composition, and translation stay environment-neutral. Node filesystem storage and the two worker runtimes are opt-in imports through `Bergamot/node` and `Bergamot/browser`, so browser bundles never pull Node built-ins and Node consumers do not see DOM worker types.
+WASM execution, routing, provider composition, and translation stay environment-neutral. Node filesystem storage and the two worker runtimes are opt-in imports through `Bergamot/node` and `Bergamot/browser`, so browser bundles never pull Node built-ins and Node consumers do not see DOM worker types. Environment preset classes (`NodeBergamotTranslator`, `BrowserBergamotTranslator`) live only in those namespace modules and compose the core translator with worker and persistence defaults.
 
 ### Sourcing, routing, caching, and persistence are separate concerns
 

@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 
-import {
-	BergamotEngine,
-	BergamotTranslator,
-} from 'anylang/esm/translators/Bergamot/index.js';
+import { BergamotTranslator } from 'anylang/esm/translators/Bergamot/index.js';
 
-const translator = new BergamotTranslator(new BergamotEngine());
+const translator = new BergamotTranslator();
 
 try {
 	const translated = await translator.translate('Hello world', 'en', 'ru');
