@@ -13,9 +13,7 @@ import {
 	downloadModelsInCache,
 } from './__tests__/testUtils';
 
-beforeAll(async () => {
-	await downloadModelsInCache([{ from: 'en', to: 'ru' }]);
-}, 180_000);
+beforeAll(() => downloadModelsInCache([{ from: 'en', to: 'ru' }]), 180_000);
 
 describe('BergamotModelRouter', () => {
 	const router = new BergamotModelRouter({ pivotLanguage: 'en' });

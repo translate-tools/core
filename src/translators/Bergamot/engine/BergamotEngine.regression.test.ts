@@ -3,12 +3,14 @@ import {
 	downloadModelsInCache,
 } from '../__tests__/testUtils';
 
-beforeAll(async () => {
-	await downloadModelsInCache([
-		{ from: 'en', to: 'ru' },
-		{ from: 'ru', to: 'en' },
-	]);
-}, 180_000);
+beforeAll(
+	() =>
+		downloadModelsInCache([
+			{ from: 'en', to: 'ru' },
+			{ from: 'ru', to: 'en' },
+		]),
+	180_000,
+);
 
 /**
  * Regression proofs against the real engine: actual WASM module and downloaded

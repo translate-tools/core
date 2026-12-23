@@ -18,9 +18,7 @@ const EN_RU: LanguagesDirection = { from: 'en', to: 'ru' };
 const HELLO_EN = 'Hello world';
 const CYRILLIC_PATTERN = /привет|здравствуй|мир/;
 
-beforeAll(async () => {
-	await downloadModelsInCache([{ from: 'en', to: 'ru' }]);
-}, 180_000);
+beforeAll(() => downloadModelsInCache([{ from: 'en', to: 'ru' }]), 180_000);
 
 describe('NodeWorkerBergamotEngine', () => {
 	const { modelProvider } = createCachedTestBergamotTranslator();

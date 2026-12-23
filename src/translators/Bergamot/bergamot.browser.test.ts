@@ -17,9 +17,7 @@ const createBrowserModelProvider = () =>
 
 const modelProvider = createBrowserModelProvider();
 
-beforeAll(async () => {
-	await modelProvider.getModel({ from: 'en', to: 'ru' });
-}, 180_000);
+beforeAll(() => modelProvider.getModel({ from: 'en', to: 'ru' }), 180_000);
 
 describe('BergamotTranslator (Browser)', () => {
 	test('Translates in browser main thread using BergamotEngine', async () => {

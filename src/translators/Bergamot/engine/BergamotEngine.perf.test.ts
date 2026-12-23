@@ -8,9 +8,7 @@ vi.setConfig({
 	maxConcurrency: 1,
 });
 
-beforeAll(async () => {
-	await downloadModelsInCache([{ from: 'en', to: 'ru' }]);
-}, 180_000);
+beforeAll(() => downloadModelsInCache([{ from: 'en', to: 'ru' }]), 180_000);
 
 describe('BergamotEngine re-initialization stability', () => {
 	// Every initialize() replaces module/service/models without disposing the

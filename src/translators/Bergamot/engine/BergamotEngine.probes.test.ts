@@ -3,12 +3,14 @@ import {
 	downloadModelsInCache,
 } from '../__tests__/testUtils';
 
-beforeAll(async () => {
-	await downloadModelsInCache([
-		{ from: 'en', to: 'ru' },
-		{ from: 'tr', to: 'en' },
-	]);
-}, 180_000);
+beforeAll(
+	() =>
+		downloadModelsInCache([
+			{ from: 'en', to: 'ru' },
+			{ from: 'tr', to: 'en' },
+		]),
+	180_000,
+);
 
 /**
  * Engine-focused attack probes against the real WASM engine: public API only,
