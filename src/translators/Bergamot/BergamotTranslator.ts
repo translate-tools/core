@@ -8,6 +8,8 @@ import { BergamotMemoryModelStorage } from './model/storage/BergamotMemoryModelS
 import { IBergamotModelProvider, IBergamotModelRouter } from './model/types';
 import { TranslationDirection } from './types';
 
+const MAX_MODEL_LOAD_ATTEMPTS = 2;
+
 export type BergamotTranslatorOptions = {
 	/**
 	 * Provider supplying available direct models and their binary buffers.
@@ -131,17 +133,39 @@ export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions
 
 		await this.ensureInitialized();
 
-		await Promise.all(route.map((direction) => this.ensureModelLoaded(direction)));
+		for (let attempt = 1; attempt <= MAX_MODEL_LOAD_ATTEMPTS; attempt += 1) {
+			await Promise.all(
+				route.map((direction) => this.ensureModelLoaded(direction, route)),
+			);
 
-		const responses = await this.engine.translate({
-			models: route,
-			texts: texts.map((text) => ({
-				text,
-				html: false,
-			})),
-		});
+			try {
+				const responses = await this.engine.translate({
+					models: route,
+					texts: texts.map((text) => ({
+						text,
+						html: false,
+					})),
+				});
 
-		return responses.map((response) => response.target.text);
+				return responses.map((response) => response.target.text);
+			} catch (error) {
+				if (attempt >= MAX_MODEL_LOAD_ATTEMPTS) {
+					throw error;
+				}
+
+				const loaded = await Promise.all(
+					route.map((direction) => this.engine.hasTranslationModel(direction)),
+				);
+
+				// Only a model evicted between load and translate is retried; any
+				// other failure belongs to the caller.
+				if (loaded.every(Boolean)) {
+					throw error;
+				}
+			}
+		}
+
+		throw new Error('Model load retry loop exited unexpectedly');
 	}
 
 	public async dispose(): Promise<void> {
@@ -161,7 +185,10 @@ export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions
 		return this.initPromise;
 	}
 
-	private async ensureModelLoaded(direction: TranslationDirection): Promise<void> {
+	private async ensureModelLoaded(
+		direction: TranslationDirection,
+		protectedDirections: readonly TranslationDirection[],
+	): Promise<void> {
 		if (await this.engine.hasTranslationModel(direction)) {
 			return;
 		}
@@ -172,7 +199,9 @@ export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions
 			loadPromise = (async () => {
 				try {
 					const buffers = await this.modelProvider.getModel(direction);
-					await this.engine.loadTranslationModel(direction, buffers);
+					await this.engine.loadTranslationModels([{ direction, buffers }], {
+						protectedDirections,
+					});
 				} finally {
 					this.modelLoadPromises.delete(key);
 				}

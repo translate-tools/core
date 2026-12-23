@@ -1,5 +1,8 @@
+import { getModelBuffersByteLength } from '../engine/modelSize';
 import { loadBergamotWasmModule } from '../engine/wasmLoader';
-import { BergamotEngineOptions, ModelBuffers } from '..';
+import { BergamotEngineOptions } from '..';
+
+export { getModelBuffersByteLength };
 
 type WasmModule = Awaited<ReturnType<typeof loadBergamotWasmModule>>;
 
@@ -7,9 +10,18 @@ export type TrackedDeleteHandle = {
 	deleteCalls: number;
 };
 
+export type TrackedModelHandle = TrackedDeleteHandle & {
+	sizeBytes: number;
+};
+
 export type TrackedWasmGeneration = {
+	/** Cumulative bytes passed to AlignedMemory constructors. */
 	allocatedBytes: number;
-	models: TrackedDeleteHandle[];
+	/** Bytes owned by TranslationModel handles that are not deleted yet. */
+	liveBytes: number;
+	/** Highest `liveBytes` observed in this generation. */
+	peakBytes: number;
+	models: TrackedModelHandle[];
 	services: TrackedDeleteHandle[];
 	vectors: TrackedDeleteHandle[];
 };
@@ -22,6 +34,7 @@ export type TrackedWasmModuleLoader = {
 const trackDeletes = <T extends { delete(): void }>(
 	instance: T,
 	record: TrackedDeleteHandle,
+	onDelete?: (deleteCalls: number) => void,
 ): T => {
 	const originalDelete = instance.delete.bind(instance);
 
@@ -30,6 +43,7 @@ const trackDeletes = <T extends { delete(): void }>(
 		value: () => {
 			record.deleteCalls += 1;
 			originalDelete();
+			onDelete?.(record.deleteCalls);
 		},
 		writable: true,
 	});
@@ -49,10 +63,13 @@ export const createTrackedWasmModuleLoader = (): TrackedWasmModuleLoader => {
 		const module = await loadBergamotWasmModule(options);
 		const generation: TrackedWasmGeneration = {
 			allocatedBytes: 0,
+			liveBytes: 0,
+			peakBytes: 0,
 			models: [],
 			services: [],
 			vectors: [],
 		};
+		let pendingAllocatedBytes = 0;
 
 		generations.push(generation);
 
@@ -60,7 +77,9 @@ export const createTrackedWasmModuleLoader = (): TrackedWasmModuleLoader => {
 
 		module.AlignedMemory = new Proxy(OriginalAlignedMemory, {
 			construct(target, args: unknown[], newTarget) {
-				generation.allocatedBytes += Number(args[0]);
+				const sizeBytes = Number(args[0]);
+				generation.allocatedBytes += sizeBytes;
+				pendingAllocatedBytes += sizeBytes;
 				return Reflect.construct(target, args, newTarget) as object;
 			},
 		});
@@ -91,11 +110,22 @@ export const createTrackedWasmModuleLoader = (): TrackedWasmModuleLoader => {
 					args,
 					newTarget,
 				) as InstanceType<typeof OriginalTranslationModel>;
-				const record: TrackedDeleteHandle = { deleteCalls: 0 };
+				const sizeBytes = pendingAllocatedBytes;
+				pendingAllocatedBytes = 0;
+				generation.liveBytes += sizeBytes;
+				generation.peakBytes = Math.max(
+					generation.peakBytes,
+					generation.liveBytes,
+				);
+				const record: TrackedModelHandle = { deleteCalls: 0, sizeBytes };
 
 				generation.models.push(record);
 
-				return trackDeletes(instance, record);
+				return trackDeletes(instance, record, (deleteCalls) => {
+					if (deleteCalls === 1) {
+						generation.liveBytes -= sizeBytes;
+					}
+				});
 			},
 		});
 
@@ -121,9 +151,3 @@ export const createTrackedWasmModuleLoader = (): TrackedWasmModuleLoader => {
 
 	return { generations, wasmModuleLoader };
 };
-
-export const getModelBuffersByteLength = (buffers: ModelBuffers): number =>
-	buffers.model.byteLength +
-	buffers.shortlist.byteLength +
-	buffers.vocabs.reduce((total, vocab) => total + vocab.byteLength, 0) +
-	(buffers.qualityModel?.byteLength ?? 0);

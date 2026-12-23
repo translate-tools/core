@@ -4,6 +4,8 @@ import { ModelBuffers, TranslationDirection } from '../../types';
 
 import {
 	BergamotEngineOptions,
+	BergamotLoadTranslationModelsOptions,
+	BergamotModelLoadRequest,
 	BergamotTranslateRequest,
 	IBergamotEngine,
 } from '../types';
@@ -31,6 +33,10 @@ const collectTransferables = (buffers: ModelBuffers): Transferable[] => {
 	}
 	return transferables;
 };
+
+const collectRequestTransferables = (
+	requests: readonly BergamotModelLoadRequest[],
+): Transferable[] => requests.flatMap(({ buffers }) => collectTransferables(buffers));
 
 export type BergamotWorkerEngineOptions<TWorker> = {
 	engineName: string;
@@ -217,19 +223,22 @@ export const createBergamotWorkerEngine = <TWorker>({
 		initialize,
 		hasTranslationModel: (direction: TranslationDirection) =>
 			runRpc((remote) => remote.hasTranslationModel(direction)),
-		loadTranslationModel: (direction: TranslationDirection, buffers: ModelBuffers) =>
+		loadTranslationModels: (
+			requests: readonly BergamotModelLoadRequest[],
+			options?: BergamotLoadTranslationModelsOptions,
+		) =>
 			runRpc((remote) => {
 				if (transferBuffers) {
-					return remote.loadTranslationModel(
-						direction,
-						Comlink.transfer(buffers, collectTransferables(buffers)),
+					return remote.loadTranslationModels(
+						Comlink.transfer(requests, collectRequestTransferables(requests)),
+						options,
 					);
 				}
 
-				return remote.loadTranslationModel(direction, buffers);
+				return remote.loadTranslationModels(requests, options);
 			}),
-		freeTranslationModel: (direction: TranslationDirection) =>
-			runRpc((remote) => remote.freeTranslationModel(direction)),
+		freeTranslationModels: (directions: readonly TranslationDirection[]) =>
+			runRpc((remote) => remote.freeTranslationModels(directions)),
 		translate: (request: BergamotTranslateRequest) =>
 			runRpc((remote) => remote.translate(request)),
 		dispose,

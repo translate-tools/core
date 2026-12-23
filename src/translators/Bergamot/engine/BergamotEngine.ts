@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/require-await */
 import type {
 	BergamotAlignedMemory,
 	BergamotBlockingService,
@@ -6,36 +7,63 @@ import type {
 } from '@anylang/bergamot-wasm';
 
 import { ModelBuffers, TranslationDirection } from '../types';
+import { BergamotLruModelResidencyManager } from './BergamotLruModelResidencyManager';
+import { BergamotModelNotLoadedError } from './BergamotModelNotLoadedError';
 import { buildMarianConfig } from './modelConfig';
+import { getModelBuffersByteLength } from './modelSize';
 import {
 	BergamotEngineDependencies,
 	BergamotEngineOptions,
+	BergamotLoadTranslationModelsOptions,
+	BergamotModelFreedReason,
+	BergamotModelLoadRequest,
+	BergamotResidentModel,
 	BergamotTranslateRequest,
 	BergamotTranslateResult,
-	BergamotWasmModuleLoader,
 	IBergamotEngine,
+	IBergamotModelResidencyManager,
 } from './types';
 import { loadBergamotWasmModule } from './wasmLoader';
 import { YAML } from './YAML';
+
+const getDirectionKey = ({ from, to }: TranslationDirection): string =>
+	JSON.stringify({ from, to });
+
+const assertUniqueRequests = (requests: readonly BergamotModelLoadRequest[]): void => {
+	const keys = new Set<string>();
+
+	for (const { direction } of requests) {
+		const key = getDirectionKey(direction);
+
+		if (keys.has(key)) {
+			throw new Error(
+				`Duplicate translation model direction "${direction.from}->${direction.to}" in batch`,
+			);
+		}
+
+		keys.add(key);
+	}
+};
 
 /**
  * In-process Bergamot WASM engine that works in both Node.js and browsers.
  */
 export class BergamotEngine implements IBergamotEngine {
-	private readonly wasmModuleLoader: BergamotWasmModuleLoader;
+	private residency: IBergamotModelResidencyManager;
 	private models = new Map<string, BergamotWasmTranslationModel>();
 	private module: BergamotEmscriptenModule | null = null;
 	private service: BergamotBlockingService | null = null;
 
-	constructor(dependencies: BergamotEngineDependencies = {}) {
-		this.wasmModuleLoader = dependencies.wasmModuleLoader ?? loadBergamotWasmModule;
+	constructor(protected readonly dependencies: BergamotEngineDependencies = {}) {
+		this.residency = this.resolveResidency();
 	}
 
-	public async initialize(options?: BergamotEngineOptions): Promise<void> {
-		const nextOptions = options ?? {};
-		const module = await this.wasmModuleLoader(nextOptions);
+	public async initialize(options: BergamotEngineOptions = {}): Promise<void> {
+		const wasmModuleLoader =
+			this.dependencies.wasmModuleLoader ?? loadBergamotWasmModule;
+		const module = await wasmModuleLoader(options);
 		const service = new module.BlockingService({
-			cacheSize: Math.max(nextOptions.cacheSize ?? 0, 0),
+			cacheSize: Math.max(options.cacheSize ?? 0, 0),
 		});
 
 		const previousModels = [...this.models.values()];
@@ -44,6 +72,12 @@ export class BergamotEngine implements IBergamotEngine {
 		this.models = new Map();
 		this.module = module;
 		this.service = service;
+
+		// A new generation invalidates every previous resident, including those
+		// tracked by a superseded injected policy.
+		this.dependencies.modelResidency?.reset();
+		this.residency = this.resolveResidency(options);
+		this.residency.reset();
 
 		// Dispose the superseded generation after the swap. Concurrent
 		// initialize() calls each dispose whichever generation is current when
@@ -54,70 +88,55 @@ export class BergamotEngine implements IBergamotEngine {
 		previousService?.delete();
 	}
 
-	public hasTranslationModel({ from, to }: TranslationDirection): Promise<boolean> {
-		const key = JSON.stringify({ from, to });
-		return Promise.resolve(this.models.has(key));
+	public hasTranslationModel(direction: TranslationDirection): Promise<boolean> {
+		return Promise.resolve(this.models.has(getDirectionKey(direction)));
 	}
 
-	public loadTranslationModel(
-		{ from, to }: TranslationDirection,
-		buffers: ModelBuffers,
+	public async loadTranslationModels(
+		requests: readonly BergamotModelLoadRequest[],
+		options: BergamotLoadTranslationModelsOptions = {},
 	): Promise<void> {
 		const wasmModule = this.getInitializedModule();
 
-		const modelMemory = this.prepareAlignedMemoryFromBuffer(buffers.model, 256);
-		const shortlistMemory = this.prepareAlignedMemoryFromBuffer(
-			buffers.shortlist,
-			64,
-		);
-		const qualityModel = buffers.qualityModel
-			? this.prepareAlignedMemoryFromBuffer(buffers.qualityModel, 64)
-			: null;
-		// Vocab count and multiplicity are decided upstream by registry providers
-		// (part names); buffers pass through to WASM unchanged.
-		const vocabMemory = buffers.vocabs.map((vocab) =>
-			this.prepareAlignedMemoryFromBuffer(vocab, 64),
-		);
+		if (requests.length === 0) {
+			return;
+		}
 
-		const vocabs = new wasmModule.AlignedMemoryList();
-		vocabMemory.forEach((vocab) => {
-			vocabs.push_back(vocab);
+		assertUniqueRequests(requests);
+
+		const entries = requests.map(({ direction, buffers }) => ({
+			direction,
+			buffers,
+			sizeBytes: getModelBuffersByteLength(buffers),
+		}));
+		const incoming: BergamotResidentModel[] = entries.map(
+			({ direction, sizeBytes }) => ({ direction, sizeBytes }),
+		);
+		const plan = this.residency.planAdmission({
+			incoming,
+			protectedDirections: options.protectedDirections,
 		});
 
-		const modelConfig = buildMarianConfig(buffers);
+		this.assertValidEvictionPlan(plan.victims, incoming, options.protectedDirections);
 
-		const key = JSON.stringify({ from, to });
-
-		const model = new wasmModule.TranslationModel(
-			YAML.stringify(modelConfig),
-			modelMemory,
-			shortlistMemory,
-			vocabs,
-			qualityModel,
+		this.freeModels(plan.victims, 'evicted');
+		this.freeModels(
+			entries.map(({ direction }) => direction),
+			'replaced',
 		);
 
-		// Construct first so a failed creation leaves the previous model intact;
-		// then free the replaced handle — Map.set would otherwise leak it silently.
-		const previous = this.models.get(key);
+		for (const { direction, buffers, sizeBytes } of entries) {
+			const model = this.createTranslationModel(wasmModule, buffers);
 
-		if (previous) {
-			previous.delete();
+			this.models.set(getDirectionKey(direction), model);
+			this.residency.recordLoaded([{ direction, sizeBytes }]);
 		}
-
-		this.models.set(key, model);
-
-		return Promise.resolve();
 	}
 
-	public freeTranslationModel({ from, to }: TranslationDirection): Promise<void> {
-		const key = JSON.stringify({ from, to });
-		const model = this.models.get(key);
-		if (!model) {
-			return Promise.resolve();
-		}
-
-		this.models.delete(key);
-		model.delete();
+	public freeTranslationModels(
+		directions: readonly TranslationDirection[],
+	): Promise<void> {
+		this.freeModels(directions, 'released');
 		return Promise.resolve();
 	}
 
@@ -155,7 +174,7 @@ export class BergamotEngine implements IBergamotEngine {
 				const key = JSON.stringify({ from, to });
 				const model = this.models.get(key);
 				if (!model) {
-					throw new Error(`Translation model "${from}->${to}" is not loaded`);
+					throw new BergamotModelNotLoadedError({ from, to });
 				}
 				return model;
 			});
@@ -179,6 +198,8 @@ export class BergamotEngine implements IBergamotEngine {
 				},
 			}));
 
+			this.residency.recordUsed({ directions: models });
+
 			return Promise.resolve(translations);
 		} finally {
 			// Single ownership point: every temporary vector is released exactly
@@ -200,7 +221,121 @@ export class BergamotEngine implements IBergamotEngine {
 			this.service = null;
 		}
 		this.module = null;
+		this.residency.reset();
 		return Promise.resolve();
+	}
+
+	private resolveResidency(
+		options?: BergamotEngineOptions,
+	): IBergamotModelResidencyManager {
+		if (options?.maxLoadedModelBytes !== undefined) {
+			return new BergamotLruModelResidencyManager({
+				limitBytes: options.maxLoadedModelBytes,
+			});
+		}
+
+		return this.dependencies.modelResidency ?? new BergamotLruModelResidencyManager();
+	}
+
+	private assertValidEvictionPlan(
+		victims: readonly TranslationDirection[],
+		incoming: readonly BergamotResidentModel[],
+		protectedDirections: readonly TranslationDirection[] = [],
+	): void {
+		const protectedKeys = new Set<string>([
+			...incoming.map(({ direction }) => getDirectionKey(direction)),
+			...protectedDirections.map(getDirectionKey),
+		]);
+		const victimKeys = new Set<string>();
+
+		for (const victim of victims) {
+			const key = getDirectionKey(victim);
+
+			if (victimKeys.has(key)) {
+				throw new Error(
+					`Residency manager returned duplicate eviction victim "${victim.from}->${victim.to}"`,
+				);
+			}
+
+			if (!this.models.has(key)) {
+				throw new Error(
+					`Residency manager selected non-resident victim "${victim.from}->${victim.to}"`,
+				);
+			}
+
+			if (protectedKeys.has(key)) {
+				throw new Error(
+					`Residency manager selected protected victim "${victim.from}->${victim.to}"`,
+				);
+			}
+
+			victimKeys.add(key);
+		}
+	}
+
+	private freeModels(
+		directions: readonly TranslationDirection[],
+		reason: BergamotModelFreedReason,
+	): void {
+		const freed: TranslationDirection[] = [];
+		const seen = new Set<string>();
+
+		for (const direction of directions) {
+			const key = getDirectionKey(direction);
+
+			if (seen.has(key)) {
+				continue;
+			}
+			seen.add(key);
+
+			const model = this.models.get(key);
+
+			if (!model) {
+				continue;
+			}
+
+			this.models.delete(key);
+			model.delete();
+			freed.push(direction);
+		}
+
+		if (freed.length > 0) {
+			this.residency.recordFreed({ directions: freed, reason });
+		}
+	}
+
+	private createTranslationModel(
+		wasmModule: BergamotEmscriptenModule,
+		buffers: ModelBuffers,
+	): BergamotWasmTranslationModel {
+		const modelMemory = this.prepareAlignedMemoryFromBuffer(buffers.model, 256);
+		const shortlistMemory = this.prepareAlignedMemoryFromBuffer(
+			buffers.shortlist,
+			64,
+		);
+		const qualityModel = buffers.qualityModel
+			? this.prepareAlignedMemoryFromBuffer(buffers.qualityModel, 64)
+			: null;
+		// Vocab count and multiplicity are decided upstream by registry providers
+		// (part names); buffers pass through to WASM unchanged.
+		const vocabMemory = buffers.vocabs.map((vocab) =>
+			this.prepareAlignedMemoryFromBuffer(vocab, 64),
+		);
+
+		const vocabs = new wasmModule.AlignedMemoryList();
+		vocabMemory.forEach((vocab) => {
+			vocabs.push_back(vocab);
+		});
+
+		const modelConfig = buildMarianConfig(buffers);
+
+		return new wasmModule.TranslationModel(
+			YAML.stringify(modelConfig),
+			modelMemory,
+			shortlistMemory,
+			vocabs,
+			qualityModel,
+		);
 	}
 
 	private getInitializedModule(): BergamotEmscriptenModule {

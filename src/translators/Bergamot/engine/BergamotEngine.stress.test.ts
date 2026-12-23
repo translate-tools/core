@@ -86,10 +86,12 @@ describe('BergamotEngine multibyte chunking stress', () => {
 
 		await engine.initialize();
 
-		await engine.loadTranslationModel(
-			SHARED_DIRECTION,
-			await modelProvider.getModel(SHARED_DIRECTION),
-		);
+		await engine.loadTranslationModels([
+			{
+				direction: SHARED_DIRECTION,
+				buffers: await modelProvider.getModel(SHARED_DIRECTION),
+			},
+		]);
 
 		// Multi-byte throughout, far past segmentation word counts, with emoji
 		// interleaved so chunk boundaries repeatedly land near surrogate pairs.
@@ -125,7 +127,7 @@ describe('BergamotEngine re-initialization lifecycle', () => {
 
 		for (let cycle = 0; cycle < CYCLES; cycle += 1) {
 			await engine.initialize();
-			await engine.loadTranslationModel(direction, buffers);
+			await engine.loadTranslationModels([{ direction, buffers }]);
 
 			expect(await engine.hasTranslationModel(direction)).toBe(true);
 
@@ -198,13 +200,13 @@ describe('BergamotEngine repeated load lifecycle', () => {
 		const generationBytes = getModelBuffersByteLength(buffers);
 
 		// Legitimate first load; every subsequent load replaces the previous one.
-		await engine.loadTranslationModel(direction, buffers);
+		await engine.loadTranslationModels([{ direction, buffers }]);
 
 		let settled = 0;
 
 		for (let i = 0; i < RELOAD_ITERATIONS; i += 1) {
 			try {
-				await engine.loadTranslationModel(direction, buffers);
+				await engine.loadTranslationModels([{ direction, buffers }]);
 			} catch {
 				// Duplicate-load fixes may either reject or silently replace;
 				// both count as settled below.

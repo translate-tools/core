@@ -42,7 +42,9 @@ describe('BergamotEngine translation-cache consistency', () => {
 		const russian = { from: 'en', to: 'ru' };
 		const english = { from: 'tr', to: 'en' };
 
-		await engine.loadTranslationModel(russian, await modelProvider.getModel(russian));
+		await engine.loadTranslationModels([
+			{ direction: russian, buffers: await modelProvider.getModel(russian) },
+		]);
 
 		const [firstRun] = await engine.translate({
 			models: [russian],
@@ -53,8 +55,10 @@ describe('BergamotEngine translation-cache consistency', () => {
 		// otherwise the whole experiment proves nothing.
 		expect(firstRun.target.text).toMatch(CYRILLIC);
 
-		await engine.freeTranslationModel(russian);
-		await engine.loadTranslationModel(english, await modelProvider.getModel(english));
+		await engine.freeTranslationModels([russian]);
+		await engine.loadTranslationModels([
+			{ direction: english, buffers: await modelProvider.getModel(english) },
+		]);
 
 		const secondRun = await engine.translate({
 			models: [english],
@@ -80,7 +84,7 @@ describe('BergamotEngine loaded-model buffer independence', () => {
 
 		const buffers = await modelProvider.getModel(SHARED_DIRECTION);
 
-		await engine.loadTranslationModel(SHARED_DIRECTION, buffers);
+		await engine.loadTranslationModels([{ direction: SHARED_DIRECTION, buffers }]);
 
 		const baseline = await engine.translate({
 			models: [SHARED_DIRECTION],
@@ -116,10 +120,12 @@ describe('BergamotEngine degenerate route arrays', () => {
 
 		await engine.initialize();
 
-		await engine.loadTranslationModel(
-			SHARED_DIRECTION,
-			await modelProvider.getModel(SHARED_DIRECTION),
-		);
+		await engine.loadTranslationModels([
+			{
+				direction: SHARED_DIRECTION,
+				buffers: await modelProvider.getModel(SHARED_DIRECTION),
+			},
+		]);
 
 		// Outcome deliberately tolerated (resolved garbage or clean rejection):
 		// route semantics are undecided, but the engine must survive either.
@@ -156,10 +162,12 @@ describe('BergamotEngine concurrent initialization', () => {
 		// engine unusable afterwards.
 		settled.forEach((result) => expect(result.status).toBe('fulfilled'));
 
-		await engine.loadTranslationModel(
-			SHARED_DIRECTION,
-			await modelProvider.getModel(SHARED_DIRECTION),
-		);
+		await engine.loadTranslationModels([
+			{
+				direction: SHARED_DIRECTION,
+				buffers: await modelProvider.getModel(SHARED_DIRECTION),
+			},
+		]);
 
 		const results = await engine.translate({
 			models: [SHARED_DIRECTION],

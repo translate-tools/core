@@ -1,7 +1,9 @@
-import { ModelBuffers, TranslationDirection } from '../../types';
+import { TranslationDirection } from '../../types';
 
 import {
 	BergamotEngineOptions,
+	BergamotLoadTranslationModelsOptions,
+	BergamotModelLoadRequest,
 	BergamotTranslateRequest,
 	BergamotTranslateResult,
 	IBergamotEngine,
@@ -110,15 +112,17 @@ export class BergamotWebWorkerEngine implements IBergamotEngine {
 		return this.engine.hasTranslationModel(direction);
 	}
 
-	public loadTranslationModel(
-		direction: TranslationDirection,
-		buffers: ModelBuffers,
+	public loadTranslationModels(
+		requests: readonly BergamotModelLoadRequest[],
+		options?: BergamotLoadTranslationModelsOptions,
 	): Promise<void> {
-		return this.engine.loadTranslationModel(direction, buffers);
+		return this.engine.loadTranslationModels(requests, options);
 	}
 
-	public freeTranslationModel(direction: TranslationDirection): Promise<void> {
-		return this.engine.freeTranslationModel(direction);
+	public freeTranslationModels(
+		directions: readonly TranslationDirection[],
+	): Promise<void> {
+		return this.engine.freeTranslationModels(directions);
 	}
 
 	public translate(

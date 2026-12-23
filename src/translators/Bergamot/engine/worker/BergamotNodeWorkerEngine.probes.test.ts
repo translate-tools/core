@@ -27,7 +27,7 @@ describe('BergamotNodeWorkerEngine responsiveness', () => {
 
 		const buffers = await modelProvider.getModel(EN_RU);
 
-		await engine.loadTranslationModel(EN_RU, buffers);
+		await engine.loadTranslationModels([{ direction: EN_RU, buffers }]);
 	});
 
 	afterAll(async () => {

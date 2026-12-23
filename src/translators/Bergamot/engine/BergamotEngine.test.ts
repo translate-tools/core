@@ -39,7 +39,9 @@ describe('BergamotEngine input boundaries', () => {
 
 				const buffers = await modelProvider.getModel(SHARED_DIRECTION);
 
-				await engine.loadTranslationModel(SHARED_DIRECTION, buffers);
+				await engine.loadTranslationModels([
+					{ direction: SHARED_DIRECTION, buffers },
+				]);
 			})();
 		}
 
@@ -122,7 +124,7 @@ describe('BergamotEngine quality scores option', () => {
 		// this test would silently mis-test, so fail loudly instead.
 		expect(buffers.qualityModel).toBeNull();
 
-		await engine.loadTranslationModel(SHARED_DIRECTION, buffers);
+		await engine.loadTranslationModels([{ direction: SHARED_DIRECTION, buffers }]);
 
 		const results = await engine.translate({
 			models: [SHARED_DIRECTION],
@@ -144,10 +146,12 @@ describe('BergamotEngine option validation', () => {
 		// legal-typed option must never brick initialization or translation.
 		await engine.initialize({ cacheSize: Number.NaN });
 
-		await engine.loadTranslationModel(
-			SHARED_DIRECTION,
-			await modelProvider.getModel(SHARED_DIRECTION),
-		);
+		await engine.loadTranslationModels([
+			{
+				direction: SHARED_DIRECTION,
+				buffers: await modelProvider.getModel(SHARED_DIRECTION),
+			},
+		]);
 
 		const results = await engine.translate({
 			models: [SHARED_DIRECTION],
@@ -171,8 +175,10 @@ describe('BergamotEngine request validation', () => {
 		const first = { from: 'en', to: 'ru' };
 		const second = { from: 'ru', to: 'en' };
 
-		await engine.loadTranslationModel(first, await modelProvider.getModel(first));
-		await engine.loadTranslationModel(second, await modelProvider.getModel(second));
+		await engine.loadTranslationModels([
+			{ direction: first, buffers: await modelProvider.getModel(first) },
+			{ direction: second, buffers: await modelProvider.getModel(second) },
+		]);
 
 		// Any rejection proves the guard exists; deliberately message-agnostic
 		// so the frozen test survives whatever wording the fix chooses.
@@ -192,10 +198,12 @@ describe('BergamotEngine request validation', () => {
 
 		const direction = { from: 'en', to: 'ru' };
 
-		await engine.loadTranslationModel(
-			direction,
-			await modelProvider.getModel(direction),
-		);
+		await engine.loadTranslationModels([
+			{
+				direction,
+				buffers: await modelProvider.getModel(direction),
+			},
+		]);
 
 		// An empty batch is a legal request shape (the interface puts no
 		// minimum on texts), so the engine must resolve with an empty result

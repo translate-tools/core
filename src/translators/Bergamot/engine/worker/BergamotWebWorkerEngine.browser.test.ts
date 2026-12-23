@@ -34,7 +34,7 @@ describe('BergamotWebWorkerEngine', () => {
 		expect(createWorkerSpy).toHaveBeenCalledTimes(1);
 
 		const buffers = await modelProvider.getModel(EN_RU);
-		await engine.loadTranslationModel(EN_RU, buffers);
+		await engine.loadTranslationModels([{ direction: EN_RU, buffers }]);
 
 		const [result] = await engine.translate({
 			models: [EN_RU],

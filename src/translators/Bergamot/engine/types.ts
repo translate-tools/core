@@ -18,6 +18,15 @@ export type BergamotEngineOptions = {
 	 * URL to `bergamot-translator-worker.wasm` (primarily for browser environments).
 	 */
 	wasmUrl?: string;
+
+	/**
+	 * Byte budget for models kept resident in WASM memory. When a load would
+	 * exceed it, the residency manager evicts other models. Omit for no limit.
+	 * On `initialize` it rewrites the active residency policy to the built-in
+	 * LRU with this budget, overriding an injected `modelResidency` for that
+	 * initialization.
+	 */
+	maxLoadedModelBytes?: number;
 };
 
 export type BergamotWasmModuleLoader = (
@@ -27,6 +36,85 @@ export type BergamotWasmModuleLoader = (
 export type BergamotEngineDependencies = {
 	/** Defaults to the bundled WASM module loader. */
 	wasmModuleLoader?: BergamotWasmModuleLoader;
+
+	/**
+	 * Residency policy used by `initialize` when `maxLoadedModelBytes` is not
+	 * set; defaults to an unlimited LRU residency manager.
+	 */
+	modelResidency?: IBergamotModelResidencyManager;
+};
+
+export type BergamotModelLoadRequest = {
+	direction: TranslationDirection;
+	buffers: ModelBuffers;
+};
+
+export type BergamotLoadTranslationModelsOptions = {
+	/**
+	 * Directions that must remain resident while the requests are admitted,
+	 * e.g. the other legs of an in-flight translation route.
+	 */
+	protectedDirections?: readonly TranslationDirection[];
+};
+
+export type BergamotResidentModel = {
+	direction: TranslationDirection;
+	/** Accounted WASM bytes owned by the model. */
+	sizeBytes: number;
+};
+
+export type BergamotModelAdmissionRequest = {
+	incoming: readonly BergamotResidentModel[];
+	/** Residents that the engine must not evict for this admission. */
+	protectedDirections?: readonly TranslationDirection[];
+};
+
+export type BergamotModelAdmissionPlan = {
+	/** Resident directions to free, in eviction order, before allocating incoming. */
+	victims: readonly TranslationDirection[];
+};
+
+export type BergamotModelFreedReason = 'evicted' | 'released' | 'replaced' | 'reset';
+
+export type BergamotModelFreedEvent = {
+	directions: readonly TranslationDirection[];
+	reason: BergamotModelFreedReason;
+};
+
+export type BergamotModelUsageEvent = {
+	directions: readonly TranslationDirection[];
+};
+
+export type BergamotModelResidencyStatus = {
+	limitBytes: number;
+	usedBytes: number;
+	residents: readonly BergamotResidentModel[];
+};
+
+/**
+ * Policy that decides which resident translation models may stay in WASM
+ * memory under a byte budget. The engine measures costs and owns WASM handles;
+ * the manager owns budget accounting, eviction ordering, and usage history.
+ *
+ * All methods are synchronous. `planAdmission` must be side-effect free and
+ * must never nominate incoming or protected directions as victims.
+ */
+export type IBergamotModelResidencyManager = {
+	planAdmission(request: BergamotModelAdmissionRequest): BergamotModelAdmissionPlan;
+
+	/** Report models that became resident after successful WASM allocation. */
+	recordLoaded(models: readonly BergamotResidentModel[]): void;
+
+	/** Report WASM handles that were actually released. */
+	recordFreed(event: BergamotModelFreedEvent): void;
+
+	/** Report translation traffic for usage-aware policies. */
+	recordUsed(event: BergamotModelUsageEvent): void;
+
+	/** Engine generation was replaced or disposed: forget residents and history. */
+	reset(): void;
+
+	getStatus(): BergamotModelResidencyStatus;
 };
 
 export type BergamotTranslateTextInput = {
@@ -65,19 +153,21 @@ export type IBergamotEngine = {
 	hasTranslationModel(direction: TranslationDirection): Promise<boolean>;
 
 	/**
-	 * Copies the model binary buffers into aligned WASM memory and registers
-	 * the direct translation model under `direction`.
+	 * Copies model binary buffers into aligned WASM memory and registers the
+	 * direct translation models. Applies the residency manager's eviction plan
+	 * when the memory budget would be exceeded; a capacity failure leaves every
+	 * resident model intact. Requests within one batch are admitted together.
 	 */
-	loadTranslationModel(
-		direction: TranslationDirection,
-		buffers: ModelBuffers,
+	loadTranslationModels(
+		requests: readonly BergamotModelLoadRequest[],
+		options?: BergamotLoadTranslationModelsOptions,
 	): Promise<void>;
 
 	/**
-	 * Releases WASM memory held by the direct model for `direction`.
-	 * Resolves silently if the model is not loaded.
+	 * Releases WASM memory held by the direct models for `directions`.
+	 * Directions that are not loaded are ignored.
 	 */
-	freeTranslationModel(direction: TranslationDirection): Promise<void>;
+	freeTranslationModels(directions: readonly TranslationDirection[]): Promise<void>;
 
 	/**
 	 * Translates a batch of texts using the already-loaded direct model(s)

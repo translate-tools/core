@@ -14,6 +14,14 @@ paths:
   `IBergamot<Qualifier><Kind>`; source and test filenames match the primary
   class (cross-provider specs like `bergamot-registries.test.ts` and worker
   entries `bergamot.web-worker.ts` / `bergamot.node-worker.ts` excepted).
+- Loaded-model residency is policy injected as `IBergamotModelResidencyManager`:
+  the engine measures accounted buffer bytes and owns WASM handles; the manager
+  owns the budget, eviction order, and usage history. Engine load/free APIs are
+  batch-only (`loadTranslationModels` / `freeTranslationModels`); residency
+  status stays off the engine/worker interface; tests assert live WASM
+  allocation bytes and handle lifetimes, not process RSS. `maxLoadedModelBytes`
+  rewrites the active residency policy to the built-in LRU on `initialize`,
+  overriding an injected manager for that generation.
 - Architecture decisions live in `src/translators/Bergamot/README.md`; the
   root `ARCHITECTURE.md` has the cross-package layer map. Read them before
   restructuring engine, worker, registry, or storage code.

@@ -1,7 +1,12 @@
 export type { BergamotTranslatorOptions } from './BergamotTranslator';
 export { BergamotTranslator } from './BergamotTranslator';
 export { BergamotEngine } from './engine/BergamotEngine';
-export type { BergamotEngineOptions, IBergamotEngine } from './engine/types';
+export { BergamotLruModelResidencyManager } from './engine/BergamotLruModelResidencyManager';
+export type { BergamotLruModelResidencyOptions } from './engine/BergamotLruModelResidencyManager';
+export { BergamotModelCapacityError } from './engine/BergamotModelCapacityError';
+export type { BergamotModelCapacityErrorDetails } from './engine/BergamotModelCapacityError';
+export { BergamotModelNotLoadedError } from './engine/BergamotModelNotLoadedError';
+export type * from './engine/types';
 export { BergamotCachedModelProvider } from './model/BergamotCachedModelProvider';
 export { BergamotModelRouter } from './model/BergamotModelRouter';
 export type { BergamotModelRouterOptions } from './model/BergamotModelRouter';
