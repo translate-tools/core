@@ -6,15 +6,15 @@ export { getModelBuffersByteLength };
 
 type WasmModule = Awaited<ReturnType<typeof loadBergamotWasmModule>>;
 
-export type TrackedDeleteHandle = {
+type TrackedDeleteHandle = {
 	deleteCalls: number;
 };
 
-export type TrackedModelHandle = TrackedDeleteHandle & {
+type TrackedModelHandle = TrackedDeleteHandle & {
 	sizeBytes: number;
 };
 
-export type TrackedWasmGeneration = {
+type TrackedWasmGeneration = {
 	/** Cumulative bytes passed to AlignedMemory constructors. */
 	allocatedBytes: number;
 	/** Bytes owned by TranslationModel handles that are not deleted yet. */
@@ -26,7 +26,7 @@ export type TrackedWasmGeneration = {
 	vectors: TrackedDeleteHandle[];
 };
 
-export type TrackedWasmModuleLoader = {
+type TrackedWasmModuleLoader = {
 	generations: TrackedWasmGeneration[];
 	wasmModuleLoader: (options: BergamotEngineOptions) => Promise<WasmModule>;
 };
