@@ -101,12 +101,20 @@ The compiled Bergamot WASM binary and universal JS bindings (ESM + CJS + TypeScr
 
 ## 6. Testing Strategy (Node.js + Real Browser)
 
+- Tests live beside their target files and use suffixes to classify intent:
+  - `*.test.ts`: behavior specifications.
+  - `*.probes.test.ts`: adversarial invariant probes.
+  - `*.stress.test.ts`: heavy repeated workloads and lifecycle stress.
+  - `*.timeout.test.ts`: live-network timeout proof.
+  - `*.browser.test.ts`: real-browser tests.
 - `vitest.config.mts` loads `.env` (`HEADLESS_BROWSER`, `PLAYWRIGHT_BROWSER_PATH`) and configures two Vitest projects:
   - **`node`**: runs all `*.test.ts` except `*.browser.test.ts` in Node.js.
   - **`browser`**: runs all `*.browser.test.ts` in real Chromium via `@vitest/browser-playwright`.
-- **Node test helpers** (`src/translators/Bergamot/__tests__/testUtils.ts`):
-  - `findBergamotTestCacheDir()`: locates nearest `node_modules/.cache/bergamot` for persistent disk caching across Node test runs.
-  - `createCachedTestBergamotTranslator()` and `createOfflineTestBergamotTranslator()`.
+- **Node test helpers** (`src/translators/Bergamot/__tests__/`):
+  - `cache.ts`: `findBergamotTestCacheDir()` and `downloadModelsInCache()`.
+  - `modelSources.ts`: cached/offline model provider and translator factories.
+  - `wasmTracking.ts`: `createTrackedWasmModuleLoader()` and real buffer-byte accounting.
+  - `nodeWorker.ts`: `createTestNodeWorker()`.
 - **Browser tests** (`src/translators/Bergamot/bergamot.browser.test.ts`):
   - Uses `MemoryModelStorage` (completely independent of Node disk cache) to verify both main-thread `BergamotEngine` and lazy-spawned Comlink `WorkerBergamotEngine` in real Chromium.
 

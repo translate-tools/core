@@ -22,11 +22,16 @@ paths:
 - Routing, pooling, model co-location, and crash recovery are deferred to a
   future worker-manager layer; never add them to engine adapters
   (`WorkerPoolBergamotEngine` was deleted as over-engineered).
-- Tests that use real models preload only their used directions once in a
-  promise-returning file-level `beforeAll` via `downloadModelsInCache`
-  (browser tests warm their shared provider instead, since
-  `__tests__/testUtils.ts` is Node-only). Keep download time out of
-  per-test timeouts; retain timeouts only for non-download reasons (WASM
-  boot/model loading, stress loops, live network checks).
+- Tests live beside target files and use suffixes to classify intent:
+  `*.test.ts` specs, `*.probes.test.ts` adversarial invariants,
+  `*.stress.test.ts` heavy repeated workloads, `*.timeout.test.ts`
+  live-network timeout proof, `*.browser.test.ts` browser project.
+- Shared Node helpers live under `__tests__/` split by concern (`cache.ts`,
+  `modelSources.ts`, `wasmTracking.ts`, `nodeWorker.ts`). Tests that use real
+  models preload only their used directions once in a promise-returning
+  file-level `beforeAll` via `downloadModelsInCache` (browser tests warm their
+  shared provider instead). Keep download time out of per-test timeouts;
+  retain timeouts only for non-download reasons (WASM boot/model loading,
+  stress loops, live network checks).
 - Area-specific durable rules append here, under the same criteria as the
   memory-maintenance section in `general.md`.
