@@ -52,7 +52,17 @@ document.body.textContent = await translator.translate('Hello world', 'en', 'ru'
 await translator.dispose();
 ```
 
-It runs in a Web Worker, and the bundler picks up the worker and WASM file automatically. For custom setups, pass `worker` or `wasmUrl`.
+It runs in a Web Worker, and the bundler picks up the worker and WASM file automatically. For custom setups, pass the worker and the WASM file yourself, for example with [Vite](https://vite.dev/) `?url` imports:
+
+```ts
+import wasmUrl from '@anylang/bergamot-wasm/wasm?url';
+import workerUrl from 'anylang/esm/translators/Bergamot/engine/worker/bergamot.web-worker.js?url';
+
+const translator = new BergamotBrowserTranslator({
+	worker: new Worker(workerUrl, { type: 'module' }),
+	wasmUrl,
+});
+```
 
 Models are cached in memory by default; to persist them across page reloads and work offline, pass an IndexedDB storage with a database name:
 
