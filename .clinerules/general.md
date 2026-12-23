@@ -10,7 +10,7 @@
   check + eslint, zero warnings) -> `npx vitest run` (node + browser
   projects) -> `npm run build` (verify worker chunks land in `dist/` and
   `dist/esm/`) -> `npm run test:package` (rebuilds, packs, publint, then
-  Docker clean-room smoke — 5 cases).
+  Docker clean-room smoke cases).
 - When presenting changes, attach the relevant verification subset and
   what to check; never declare done without it.
 

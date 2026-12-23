@@ -52,11 +52,11 @@ document.body.textContent = await translator.translate('Hello world', 'en', 'ru'
 await translator.dispose();
 ```
 
-It runs in a Web Worker, and the bundler picks up the worker and WASM file automatically. For custom setups, pass the worker and the WASM file yourself, for example with [Vite](https://vite.dev/) `?url` imports:
+It runs in a Web Worker, and the bundler picks up the worker and WASM file automatically. For custom setups, pass the worker and the WASM file yourself, for example with [Vite](https://vite.dev/) query suffixes (`?worker&url` bundles the worker entry, `?url` resolves the WASM asset):
 
 ```ts
 import wasmUrl from '@anylang/bergamot-wasm/wasm?url';
-import workerUrl from 'anylang/esm/translators/Bergamot/engine/worker/bergamot.web-worker.js?url';
+import workerUrl from 'anylang/esm/translators/Bergamot/engine/worker/bergamot.web-worker.js?worker&url';
 
 const translator = new BergamotBrowserTranslator({
 	worker: new Worker(workerUrl, { type: 'module' }),

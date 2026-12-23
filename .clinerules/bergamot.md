@@ -30,6 +30,11 @@ paths:
   `execArgv: ['--require', 'tsx/cjs']` (see `__tests__/nodeWorker.ts`);
   production stays flagless and spawns the compiled `.js` sibling via
   `import.meta.url`.
+- The published browser worker entry is unbundled ESM with bare imports, so
+  consumers' bundler config must build it as a worker (`?worker&url` or
+  `new Worker(new URL(...))` in Vite); a raw `?url` asset copy of the entry
+  cannot resolve its imports. Smoke case
+  `07-bergamot-vite-custom-assets` mirrors the README custom-assets snippet.
 - Routing, pooling, model co-location, and crash recovery are deferred to a
   future worker-manager layer; never add them to engine adapters
   (`WorkerPoolBergamotEngine` was deleted as over-engineered).
