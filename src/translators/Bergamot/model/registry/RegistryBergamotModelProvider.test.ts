@@ -215,18 +215,17 @@ describe('RegistryBergamotModelProvider integrity verification', () => {
 
 	test('warns and degrades when crypto.subtle is unavailable', async () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		onTestFinished(() => {
+			warnSpy.mockRestore();
+			vi.unstubAllGlobals();
+		});
 
 		vi.stubGlobal('crypto', undefined);
 
-		try {
-			await expect(loadIntegrityModel(wrongHashFixture)).resolves.toBeDefined();
+		await expect(loadIntegrityModel(wrongHashFixture)).resolves.toBeDefined();
 
-			expect(warnSpy).toHaveBeenCalledWith(
-				expect.stringContaining('crypto.subtle is unavailable'),
-			);
-		} finally {
-			warnSpy.mockRestore();
-			vi.unstubAllGlobals();
-		}
+		expect(warnSpy).toHaveBeenCalledWith(
+			expect.stringContaining('crypto.subtle is unavailable'),
+		);
 	});
 });

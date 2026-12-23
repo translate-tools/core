@@ -129,19 +129,12 @@ describe('BergamotTranslator', () => {
 describe('Works completely offline from disk cache', () => {
 	test('Cached models can be used offline', async () => {
 		const { translator: offlineTranslator } = createOfflineTestBergamotTranslator();
+		onTestFinished(() => offlineTranslator.dispose());
 
-		try {
-			expect(await offlineTranslator.canTranslate('en', 'ru')).toBe(true);
-			expect(await offlineTranslator.canTranslate('xx', 'yy')).toBe(false);
+		expect(await offlineTranslator.canTranslate('en', 'ru')).toBe(true);
+		expect(await offlineTranslator.canTranslate('xx', 'yy')).toBe(false);
 
-			const translation = await offlineTranslator.translate(
-				'Hello world',
-				'en',
-				'ru',
-			);
-			expect(translation.toLowerCase()).toMatch(/привет|здравствуй|мир/);
-		} finally {
-			await offlineTranslator.dispose();
-		}
+		const translation = await offlineTranslator.translate('Hello world', 'en', 'ru');
+		expect(translation.toLowerCase()).toMatch(/привет|здравствуй|мир/);
 	});
 });

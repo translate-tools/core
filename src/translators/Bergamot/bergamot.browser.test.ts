@@ -26,15 +26,12 @@ describe('BergamotTranslator (Browser)', () => {
 			modelProvider,
 			engineOptions: { wasmUrl },
 		});
+		onTestFinished(() => translator.dispose());
 
-		try {
-			const translation = await translator.translate('Hello world', 'en', 'ru');
+		const translation = await translator.translate('Hello world', 'en', 'ru');
 
-			expect(typeof translation).toBe('string');
-			expect(translation.toLowerCase()).toMatch(/привет|здравствуй|мир/);
-		} finally {
-			await translator.dispose();
-		}
+		expect(typeof translation).toBe('string');
+		expect(translation.toLowerCase()).toMatch(/привет|здравствуй|мир/);
 	});
 
 	test('Lazily spawns a real Web Worker via Comlink and translates off the main thread', async () => {
@@ -51,28 +48,25 @@ describe('BergamotTranslator (Browser)', () => {
 			modelProvider,
 			engineOptions: { wasmUrl },
 		});
+		onTestFinished(() => translator.dispose());
 
 		// Worker must NOT be spawned until an async translation call initializes the engine
 		expect(createWorkerSpy).not.toHaveBeenCalled();
 
-		try {
-			const single = await translator.translate('Hello world', 'en', 'ru');
-			expect(createWorkerSpy).toHaveBeenCalledTimes(1);
-			expect(single.toLowerCase()).toMatch(/привет|здравствуй|мир/);
+		const single = await translator.translate('Hello world', 'en', 'ru');
+		expect(createWorkerSpy).toHaveBeenCalledTimes(1);
+		expect(single.toLowerCase()).toMatch(/привет|здравствуй|мир/);
 
-			const batch = await translator.translateBatch(
-				['Hello world', 'Good morning'],
-				'en',
-				'ru',
-			);
+		const batch = await translator.translateBatch(
+			['Hello world', 'Good morning'],
+			'en',
+			'ru',
+		);
 
-			expect(batch).toHaveLength(2);
-			expect(batch[0]?.toLowerCase()).toMatch(/привет|здравствуй|мир/);
-			expect(batch[1]?.toLowerCase()).toMatch(/доброе|утро/);
-			// Still reusing the same single worker instance
-			expect(createWorkerSpy).toHaveBeenCalledTimes(1);
-		} finally {
-			await translator.dispose();
-		}
+		expect(batch).toHaveLength(2);
+		expect(batch[0]?.toLowerCase()).toMatch(/привет|здравствуй|мир/);
+		expect(batch[1]?.toLowerCase()).toMatch(/доброе|утро/);
+		// Still reusing the same single worker instance
+		expect(createWorkerSpy).toHaveBeenCalledTimes(1);
 	});
 });

@@ -54,17 +54,14 @@ describe('NodeWorkerBergamotEngine', () => {
 		const timer = setInterval(() => {
 			ticks += 1;
 		}, 1);
+		onTestFinished(() => clearInterval(timer));
 
-		try {
-			const texts = Array.from({ length: 40 }, () => ({
-				text: `${HELLO_EN} `.repeat(20),
-				html: false,
-			}));
+		const texts = Array.from({ length: 40 }, () => ({
+			text: `${HELLO_EN} `.repeat(20),
+			html: false,
+		}));
 
-			await engine.translate({ models: [EN_RU], texts });
-		} finally {
-			clearInterval(timer);
-		}
+		await engine.translate({ models: [EN_RU], texts });
 
 		// An in-process synchronous WASM call would starve this timer entirely.
 		expect(ticks).toBeGreaterThan(0);

@@ -65,50 +65,48 @@ describe('AggregatedBergamotRegistryProvider', () => {
 
 	test('skips failing registries with a warning and keeps the rest', async () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-		try {
-			const aggregator = new AggregatedBergamotRegistryProvider([
-				{
-					getModels: async () => {
-						throw new Error('offline');
-					},
-				},
-				fakeRegistry([modelFor('en', 'ru', 'ok-model')]),
-			]);
-
-			const models = await aggregator.getModels();
-
-			expect(models).toHaveLength(1);
-			expect(warnSpy).toHaveBeenCalledWith(
-				'Failed to load a Bergamot registry:',
-				expect.any(Error),
-			);
-		} finally {
+		onTestFinished(() => {
 			warnSpy.mockRestore();
-		}
+		});
+
+		const aggregator = new AggregatedBergamotRegistryProvider([
+			{
+				getModels: async () => {
+					throw new Error('offline');
+				},
+			},
+			fakeRegistry([modelFor('en', 'ru', 'ok-model')]),
+		]);
+
+		const models = await aggregator.getModels();
+
+		expect(models).toHaveLength(1);
+		expect(warnSpy).toHaveBeenCalledWith(
+			'Failed to load a Bergamot registry:',
+			expect.any(Error),
+		);
 	});
 
 	test('rejects with the first failure reason when nothing succeeded', async () => {
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-		try {
-			const aggregator = new AggregatedBergamotRegistryProvider([
-				{
-					getModels: async () => {
-						throw new Error('first-down');
-					},
-				},
-				{
-					getModels: async () => {
-						throw new Error('second-down');
-					},
-				},
-			]);
-
-			await expect(aggregator.getModels()).rejects.toThrow('first-down');
-		} finally {
+		onTestFinished(() => {
 			warnSpy.mockRestore();
-		}
+		});
+
+		const aggregator = new AggregatedBergamotRegistryProvider([
+			{
+				getModels: async () => {
+					throw new Error('first-down');
+				},
+			},
+			{
+				getModels: async () => {
+					throw new Error('second-down');
+				},
+			},
+		]);
+
+		await expect(aggregator.getModels()).rejects.toThrow('first-down');
 	});
 
 	test('memoizes success and retries after total failure', async () => {
@@ -127,22 +125,21 @@ describe('AggregatedBergamotRegistryProvider', () => {
 		};
 
 		const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-		try {
-			const aggregator = new AggregatedBergamotRegistryProvider([flakyRegistry]);
-
-			await expect(aggregator.getModels()).rejects.toThrow('transient');
-
-			await aggregator.getModels();
-
-			expect(attempts).toBe(2); // retry happened after reset-on-error
-
-			await aggregator.getModels();
-
-			expect(attempts).toBe(2); // memoized success: no additional fetch
-		} finally {
+		onTestFinished(() => {
 			warnSpy.mockRestore();
-		}
+		});
+
+		const aggregator = new AggregatedBergamotRegistryProvider([flakyRegistry]);
+
+		await expect(aggregator.getModels()).rejects.toThrow('transient');
+
+		await aggregator.getModels();
+
+		expect(attempts).toBe(2); // retry happened after reset-on-error
+
+		await aggregator.getModels();
+
+		expect(attempts).toBe(2); // memoized success: no additional fetch
 	});
 
 	test('refuses construction without registries', () => {
