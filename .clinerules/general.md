@@ -25,6 +25,8 @@
 
 Injectable for everything, optional for the obvious, required for the
 contextual. Applies to every new translator, engine, provider, and adapter.
+Prefer composition over inheritance: share behavior through factories and
+small collaborators and delegate instead of subclassing.
 
 # Signature convention
 
