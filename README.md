@@ -120,20 +120,16 @@ Runs translation in a worker thread; models are cached in `~/.cache/anylang/berg
 
 ### Browser
 
-Requires bundler-resolved worker and [`@anylang/bergamot-wasm`](https://www.npmjs.com/package/@anylang/bergamot-wasm) WASM assets:
-
 ```ts
-import wasmUrl from '@anylang/bergamot-wasm/wasm?url';
-import BergamotWorker from 'anylang/esm/translators/Bergamot/engine/worker/bergamot.worker.js?worker';
 import { BrowserBergamotTranslator } from 'anylang/esm/translators/Bergamot/browser';
 
-const translator = new BrowserBergamotTranslator(new BergamotWorker(), {
-	wasmUrl,
-});
+const translator = new BrowserBergamotTranslator();
 
 console.log(await translator.translate('Hello world', 'en', 'ru'));
 await translator.dispose();
 ```
+
+Runs in a Web Worker. Standard bundlers resolve the bundled worker and [`@anylang/bergamot-wasm`](https://www.npmjs.com/package/@anylang/bergamot-wasm) WASM asset automatically. Pass `worker`/`wasmUrl` options for custom bundler setups.
 
 ## Unstable translators
 

@@ -9,6 +9,9 @@ import { RegistryBergamotModelProvider } from './model/registry/RegistryBergamot
 import { MemoryModelStorage } from './model/storage/MemoryModelStorage';
 
 export type BrowserBergamotTranslatorOptions = BergamotTranslatorOptions & {
+	/** Worker override; defaults to the bundled worker entry. */
+	worker?: Worker;
+
 	/** Bundler-resolved WASM asset forwarding. */
 	wasmUrl?: string;
 
@@ -24,8 +27,9 @@ export type BrowserBergamotTranslatorOptions = BergamotTranslatorOptions & {
  * registry model provider.
  */
 export class BrowserBergamotTranslator extends BergamotTranslator {
-	constructor(worker: Worker, options: BrowserBergamotTranslatorOptions = {}) {
-		const { wasmUrl, wasmBinary, workerOptions, ...translatorOptions } = options;
+	constructor(options: BrowserBergamotTranslatorOptions = {}) {
+		const { worker, wasmUrl, wasmBinary, workerOptions, ...translatorOptions } =
+			options;
 		const modelProvider =
 			translatorOptions.modelProvider ??
 			new CachedBergamotModelProvider(
@@ -37,8 +41,13 @@ export class BrowserBergamotTranslator extends BergamotTranslator {
 			...(wasmUrl === undefined ? {} : { wasmUrl }),
 			...(wasmBinary === undefined ? {} : { wasmBinary }),
 		};
+		const browserWorker =
+			worker ??
+			new Worker(new URL('./engine/worker/bergamot.worker.js', import.meta.url), {
+				type: 'module',
+			});
 
-		super(new WorkerBergamotEngine(() => worker, workerOptions), {
+		super(new WorkerBergamotEngine(() => browserWorker, workerOptions), {
 			...translatorOptions,
 			modelProvider,
 			engineOptions,

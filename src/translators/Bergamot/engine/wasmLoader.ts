@@ -22,12 +22,8 @@ const resolveNodeWasmPath = async (): Promise<string> => {
 	return nodeRequire.resolve(BERGAMOT_WASM_SPECIFIER);
 };
 
-const resolveDefaultBrowserWasmUrl = (): string => {
-	if (typeof self !== 'undefined' && typeof self.location.href === 'string') {
-		return new URL('./bergamot-translator-worker.wasm', self.location.href).href;
-	}
-	return './bergamot-translator-worker.wasm';
-};
+const resolveDefaultBrowserWasmUrl = (): string =>
+	new URL('@anylang/bergamot-wasm/wasm', import.meta.url).href;
 
 const loadWasmBinaryBytes = async (
 	options: BergamotEngineOptions,

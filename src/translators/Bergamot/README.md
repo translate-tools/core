@@ -15,7 +15,7 @@ Local machine translation powered by [Bergamot](https://github.com/browsermt/ber
 
 ### Isomorphic core, platform adapters behind namespace barrels
 
-WASM execution, routing, provider composition, and translation stay environment-neutral. Node filesystem storage and the two worker runtimes are opt-in imports through `Bergamot/node` and `Bergamot/browser`, so browser bundles never pull Node built-ins and Node consumers do not see DOM worker types. Environment preset classes (`NodeBergamotTranslator`, `BrowserBergamotTranslator`) live only in those namespace modules and compose the core translator with worker and persistence defaults.
+WASM execution, routing, provider composition, and translation stay environment-neutral. Node filesystem storage and the two worker runtimes are opt-in imports through `Bergamot/node` and `Bergamot/browser`, so browser bundles never pull Node built-ins and Node consumers do not see DOM worker types. Environment preset classes (`NodeBergamotTranslator`, `BrowserBergamotTranslator`) live only in those namespace modules and compose the core translator with worker and persistence defaults. Browser defaults resolve the packaged worker and WASM asset through static `new URL(..., import.meta.url)` expressions, so standard bundlers emit both assets without manual imports; explicit `worker`/`wasmUrl` options remain for non-standard setups.
 
 ### Sourcing, routing, caching, and persistence are separate concerns
 

@@ -1,10 +1,6 @@
-import wasmUrl from '@anylang/bergamot-wasm/wasm?url';
 import { BrowserBergamotTranslator } from 'anylang/esm/translators/Bergamot/browser';
-import BergamotWorker from 'anylang/esm/translators/Bergamot/engine/worker/bergamot.worker.js?worker';
 
-const translator = new BrowserBergamotTranslator(new BergamotWorker(), {
-	wasmUrl,
-});
+const translator = new BrowserBergamotTranslator();
 
 translator
 	.translate('Hello world', 'en', 'ru')
