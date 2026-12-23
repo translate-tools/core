@@ -10,5 +10,9 @@ exports[`Top translators list with score 1`] = `
     "name": "GoogleTranslatorTokenFree",
     "score": 0.98,
   },
+  {
+    "name": "BergamotTranslator",
+    "score": 0.98,
+  },
 ]
 `;
