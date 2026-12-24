@@ -1,4 +1,5 @@
 import type { Fetcher, FetcherRequestType } from '../../../../utils/fetcher/types';
+import type { ModelBuffers } from '../../types';
 
 import { BergamotAggregatedRegistryProvider } from './BergamotAggregatedRegistryProvider';
 import { BergamotRegistryModelProvider } from './BergamotRegistryModelProvider';
@@ -188,14 +189,16 @@ const integrationBodies: Record<string, string> = {
 	'italian-b-vocab.bin': 'VOC-ITA',
 };
 
-const createBinaryFetcher = (): Fetcher =>
+const createBinaryFetcher = (
+	bodies: Record<string, string> = integrationBodies,
+): Fetcher =>
 	(async (url: string, options: { responseType: FetcherRequestType }) => {
 		if (options.responseType !== 'arrayBuffer') {
 			throw new Error('Integration mock serves binaries only');
 		}
 
 		const fileName = url.slice(url.lastIndexOf('/') + 1);
-		const body = integrationBodies[fileName];
+		const body = bodies[fileName];
 
 		if (body === undefined) {
 			throw new Error(`Unexpected download: ${fileName}`);
@@ -211,6 +214,58 @@ const createBinaryFetcher = (): Fetcher =>
 	}) as unknown as Fetcher;
 
 const decode = (buffer: ArrayBuffer): string => new TextDecoder().decode(buffer);
+
+// Distinct bodies per registry so buffer equality cannot pass by coincidence.
+const preferenceBodies: Record<string, string> = {
+	'pref-a-model.bin': 'PREFERENCE-MODEL-A',
+	'pref-a-lex.bin': 'PREFERENCE-LEX-A',
+	'pref-a-vocab.bin': 'PREFERENCE-VOCAB-A',
+	'pref-a-qe.bin': 'PREFERENCE-QUALITY-A',
+	'pref-b-model.bin': 'PREFERENCE-MODEL-B',
+	'pref-b-lex.bin': 'PREFERENCE-LEX-B',
+	'pref-b-vocab.bin': 'PREFERENCE-VOCAB-B',
+	'pref-b-qe.bin': 'PREFERENCE-QUALITY-B',
+};
+
+const preferenceEntry = (prefix: string): RegistryTranslationModel => ({
+	from: 'en',
+	to: 'ru',
+	files: {
+		model: { url: `https://cdn.test/${prefix}-model.bin`, compression: 'none' },
+		lex: { url: `https://cdn.test/${prefix}-lex.bin`, compression: 'none' },
+		vocab: { url: `https://cdn.test/${prefix}-vocab.bin`, compression: 'none' },
+		qualityModel: { url: `https://cdn.test/${prefix}-qe.bin`, compression: 'none' },
+	},
+	config: {},
+});
+
+const bytesOf = (buffer: ArrayBuffer | null): number[] | null =>
+	buffer === null ? null : Array.from(new Uint8Array(buffer));
+
+const expectIdenticalBuffers = (actual: ModelBuffers, expected: ModelBuffers) => {
+	expect(actual.model.byteLength).toBe(expected.model.byteLength);
+	expect(bytesOf(actual.model)).toEqual(bytesOf(expected.model));
+
+	expect(actual.shortlist.byteLength).toBe(expected.shortlist.byteLength);
+	expect(bytesOf(actual.shortlist)).toEqual(bytesOf(expected.shortlist));
+
+	expect(actual.vocabs.map((vocab) => bytesOf(vocab))).toEqual(
+		expected.vocabs.map((vocab) => bytesOf(vocab)),
+	);
+
+	expect(bytesOf(actual.qualityModel)).toEqual(bytesOf(expected.qualityModel));
+	expect(actual.config).toEqual(expected.config);
+};
+
+const providerFor = (
+	registryProvider: IBergamotRegistryProvider,
+	fetcher: Fetcher,
+): BergamotRegistryModelProvider =>
+	new BergamotRegistryModelProvider({
+		registryProvider,
+		fetcher,
+		downloadTimeout: 0,
+	});
 
 describe('Aggregated registry through BergamotRegistryModelProvider', () => {
 	test('prefers the first registry and falls back for unique pairs', async () => {
@@ -246,5 +301,88 @@ describe('Aggregated registry through BergamotRegistryModelProvider', () => {
 			{ from: 'de', to: 'en' },
 			{ from: 'it', to: 'en' },
 		]);
+	});
+
+	const expectFirstRegistryWins = async (first: 'a' | 'b', second: 'a' | 'b') => {
+		const fetcher = createBinaryFetcher(preferenceBodies);
+		const direction = { from: 'en', to: 'ru' };
+		const registries = {
+			a: fakeRegistry([preferenceEntry('pref-a')]),
+			b: fakeRegistry([preferenceEntry('pref-b')]),
+		};
+		const aggregatedRegistry = new BergamotAggregatedRegistryProvider([
+			registries[first],
+			registries[second],
+		]);
+
+		const [actual, expected, shadowed] = await Promise.all([
+			providerFor(aggregatedRegistry, fetcher).getModel(direction),
+			providerFor(registries[first], fetcher).getModel(direction),
+			providerFor(registries[second], fetcher).getModel(direction),
+		]);
+
+		expectIdenticalBuffers(actual, expected);
+		// Guard against vacuous equality: each registry serves distinct bytes.
+		expect(bytesOf(actual.model)).not.toEqual(bytesOf(shadowed.model));
+	};
+
+	test('serves buffers byte-identical to the first registry', async () => {
+		await expectFirstRegistryWins('a', 'b');
+	});
+
+	test('prefers the first registry when declaration order is swapped', async () => {
+		await expectFirstRegistryWins('b', 'a');
+	});
+
+	test('prefers the first registry even when a later one resolves first', async () => {
+		const fetcher = createBinaryFetcher(preferenceBodies);
+		const direction = { from: 'en', to: 'ru' };
+
+		let releaseFirst!: () => void;
+		const firstGate = new Promise<void>((resolve) => {
+			releaseFirst = resolve;
+		});
+
+		let secondSettled = false;
+		const firstRegistry: IBergamotRegistryProvider = {
+			getModels: async () => {
+				await firstGate;
+				return [preferenceEntry('pref-a')];
+			},
+		};
+		const secondRegistry: IBergamotRegistryProvider = {
+			getModels: () => {
+				const settled = Promise.resolve([preferenceEntry('pref-b')]);
+				void settled.then(() => {
+					secondSettled = true;
+				});
+				return settled;
+			},
+		};
+
+		const expected = await providerFor(
+			fakeRegistry([preferenceEntry('pref-a')]),
+			fetcher,
+		).getModel(direction);
+		const shadowed = await providerFor(
+			fakeRegistry([preferenceEntry('pref-b')]),
+			fetcher,
+		).getModel(direction);
+
+		const pending = providerFor(
+			new BergamotAggregatedRegistryProvider([firstRegistry, secondRegistry]),
+			fetcher,
+		).getModel(direction);
+
+		// One microtask lets the immediate second registry settle while the
+		// gated first registry keeps the merge pending.
+		await Promise.resolve();
+		expect(secondSettled).toBe(true);
+
+		releaseFirst();
+		const actual = await pending;
+
+		expectIdenticalBuffers(actual, expected);
+		expect(bytesOf(actual.model)).not.toEqual(bytesOf(shadowed.model));
 	});
 });
