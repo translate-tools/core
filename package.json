@@ -1,6 +1,6 @@
 {
 	"name": "anylang",
-	"version": "5.0.2",
+	"version": "5.0.3",
 	"description": "TypeScript translation library: Google Translate, DeepL, Yandex, LibreTranslate, ChatGPT, Gemini and on-device Bergamot WASM, with batching, caching, fallbacks and TTS. For Node.js, Deno, Bun, browsers and Web Workers.",
 	"keywords": [
 		"batch-translation",
