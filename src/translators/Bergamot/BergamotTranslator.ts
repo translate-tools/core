@@ -37,6 +37,26 @@ export type BergamotTranslatorOptions = {
 	 * Optional configuration forwarded to `engine.initialize(...)`.
 	 */
 	engineOptions?: BergamotEngineOptions;
+
+	/**
+	 * Structural HTML translation mode.
+	 *
+	 * In this mode expected an HTML input. Exception will be thrown for a text that is not wrapped in HTML tags.
+	 *
+	 * Attribute values will not be translated
+	 *
+	 *
+	 * @example
+	 * `<p>Hello <b source="world">world</b></p>`
+	 * // will be translated as
+	 * `<p>Привет, <b source="world">мир</b></p>`
+	 *
+	 *
+	 * @example
+	 * // will throw an exception:
+	 * `Hello <b source="world">world</b>`
+	 */
+	html?: boolean;
 };
 
 /**
@@ -79,7 +99,7 @@ export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions
 
 	constructor(
 		engine: IBergamotEngine = new BergamotEngine(),
-		options: BergamotTranslatorOptions = {},
+		protected readonly options: BergamotTranslatorOptions = {},
 	) {
 		super(options);
 
@@ -168,7 +188,7 @@ export class BergamotTranslator extends BaseTranslator<BergamotTranslatorOptions
 					models: route,
 					texts: texts.map((text) => ({
 						text,
-						html: false,
+						html: this.options.html ?? false,
 					})),
 				});
 

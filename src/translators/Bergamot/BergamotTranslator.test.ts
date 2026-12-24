@@ -1,4 +1,4 @@
-import { BergamotTranslator, IBergamotModelProvider } from '.';
+import { BergamotEngine, BergamotTranslator, IBergamotModelProvider } from '.';
 import { downloadModelsInCache } from './__tests__/cache';
 import {
 	createCachedTestBergamotTranslator,
@@ -105,5 +105,20 @@ describe('Works completely offline from disk cache', () => {
 
 		const translation = await offlineTranslator.translate('Hello world', 'en', 'ru');
 		expect(translation.toLowerCase()).toMatch(/привет|здравствуй|мир/);
+	});
+});
+
+test('Translates HTML texts', async () => {
+	const { modelProvider } = createCachedTestModelProvider();
+	const t = new BergamotTranslator(new BergamotEngine(), { modelProvider, html: true });
+	onTestFinished(() => t.dispose());
+
+	await expect(
+		t.translate('<p>Hello <b source="world">world</b></p>', 'en', 'ru'),
+	).resolves.toSatisfy((v) => {
+		expect(v).toMatch(/привет|здравствуй/i);
+		expect(v).toMatch(/мир/);
+		expect(v).toMatch(/source="world"/);
+		return true;
 	});
 });
