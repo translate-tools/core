@@ -128,25 +128,6 @@ describe('translation pipeline (en->ru)', () => {
 		}
 	}, TIMEOUT_MODEL_BOOT_MS);
 
-	test('html mode preserves markup through translation', async () => {
-		const { wasm, model, service } = await sharedResources();
-
-		const input = new wasm.VectorString();
-		input.push_back('<p>Hello world</p>');
-
-		const options = new wasm.VectorResponseOptions();
-		options.push_back({ alignment: false, html: true, qualityScores: false });
-
-		const responses = service.translate(model, input, options);
-		onTestFinished(() => {
-			responses.delete();
-			input.delete();
-			options.delete();
-		});
-
-		expect(responses.get(0).getTranslatedText().length).toBeGreaterThan(0);
-	}, TIMEOUT_MODEL_BOOT_MS);
-
 	test('qualityScores works without a loaded quality model', async () => {
 		const { wasm, model, service } = await sharedResources();
 
@@ -164,6 +145,130 @@ describe('translation pipeline (en->ru)', () => {
 		});
 
 		expect(responses.get(0).getTranslatedText()).toMatch(CYRILLIC);
+	}, TIMEOUT_MODEL_BOOT_MS);
+});
+
+describe('HTML mode (en->ru)', () => {
+	const stripTags = (html: string): string => html.replace(/<[^>]*>/g, ' ');
+
+	const translateSingle = async (
+		source: string,
+		html: boolean,
+	): Promise<{ original: string; translated: string }> => {
+		const { wasm, model, service } = await sharedResources();
+
+		const input = new wasm.VectorString();
+		input.push_back(source);
+
+		const options = new wasm.VectorResponseOptions();
+		options.push_back({ alignment: false, html, qualityScores: false });
+
+		const responses = service.translate(model, input, options);
+		onTestFinished(() => {
+			responses.delete();
+			input.delete();
+			options.delete();
+		});
+
+		const response = responses.get(0);
+		return {
+			original: response.getOriginalText(),
+			translated: response.getTranslatedText(),
+		};
+	};
+
+	test('html mode preserves element markup through translation', async () => {
+		const { original, translated } = await translateSingle(
+			'<p>Hello world</p>',
+			true,
+		);
+
+		expect(translated).toMatch(/<p>[\s\S]*<\/p>/);
+		expect(stripTags(translated)).toMatch(CYRILLIC);
+		expect(original).toMatch(/<p>[\s\S]*<\/p>/);
+	}, TIMEOUT_MODEL_BOOT_MS);
+
+	test('html mode keeps nested inline tags in order', async () => {
+		const { translated } = await translateSingle('<p>Hello <b>world</b></p>', true);
+
+		const order = ['<p>', '<b>', '</b>', '</p>'].map((tag) =>
+			translated.indexOf(tag),
+		);
+
+		expect(order.every((index) => index >= 0)).toBe(true);
+		expect(order).toEqual([...order].sort((left, right) => left - right));
+		expect(stripTags(translated)).toMatch(CYRILLIC);
+	}, TIMEOUT_MODEL_BOOT_MS);
+
+	test('html mode preserves tag attributes', async () => {
+		const { translated } = await translateSingle(
+			'<p>Read <a href="https://example.com/docs">the docs</a> now</p>',
+			true,
+		);
+
+		expect(translated).toMatch(
+			/<a\s[^>]*href=["']https:\/\/example\.com\/docs["'][^>]*>/,
+		);
+		expect(translated).toContain('</a>');
+		expect(stripTags(translated)).toMatch(CYRILLIC);
+	}, TIMEOUT_MODEL_BOOT_MS);
+
+	test('html mode keeps block boundaries between paragraphs', async () => {
+		const { translated } = await translateSingle(
+			'<p>Hello world</p><p>How are you?</p>',
+			true,
+		);
+
+		const paragraphs = translated.match(/<p>[\s\S]*?<\/p>/g) ?? [];
+
+		expect(paragraphs).toHaveLength(2);
+		paragraphs.forEach((paragraph) => {
+			expect(stripTags(paragraph)).toMatch(CYRILLIC);
+		});
+	}, TIMEOUT_MODEL_BOOT_MS);
+
+	test('html mode keeps void elements', async () => {
+		const { translated } = await translateSingle('<p>Hello<br>world</p>', true);
+
+		expect(translated).toMatch(/<br\s*\/?>/i);
+		expect(translated).toMatch(/<p>[\s\S]*<\/p>/);
+		expect(stripTags(translated)).toMatch(CYRILLIC);
+	}, TIMEOUT_MODEL_BOOT_MS);
+
+	test('html mode translates plain text without adding markup', async () => {
+		const { translated } = await translateSingle('Hello world', true);
+
+		expect(translated).toMatch(CYRILLIC);
+		expect(translated).not.toMatch(/[<>]/);
+	}, TIMEOUT_MODEL_BOOT_MS);
+
+	test('html flag applies per input in a batch', async () => {
+		const { wasm, model, service } = await sharedResources();
+
+		const input = new wasm.VectorString();
+		input.push_back('<p>Hello world</p>');
+		input.push_back('How are you?');
+
+		const options = new wasm.VectorResponseOptions();
+		options.push_back({ alignment: false, html: true, qualityScores: false });
+		options.push_back({ alignment: false, html: false, qualityScores: false });
+
+		const responses = service.translate(model, input, options);
+		onTestFinished(() => {
+			responses.delete();
+			input.delete();
+			options.delete();
+		});
+
+		expect(responses.size()).toBe(2);
+
+		const htmlTranslated = responses.get(0).getTranslatedText();
+		expect(htmlTranslated).toMatch(/<p>[\s\S]*<\/p>/);
+		expect(stripTags(htmlTranslated)).toMatch(CYRILLIC);
+
+		const plainTranslated = responses.get(1).getTranslatedText();
+		expect(plainTranslated).toMatch(CYRILLIC);
+		expect(plainTranslated).not.toMatch(/[<>]/);
 	}, TIMEOUT_MODEL_BOOT_MS);
 });
 
