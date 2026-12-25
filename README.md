@@ -48,8 +48,12 @@ Use it as the entry module of any app built with a standard bundler, such as [Vi
 import { BergamotBrowserTranslator } from 'anylang/esm/translators/Bergamot/browser';
 
 const translator = new BergamotBrowserTranslator();
-document.body.textContent = await translator.translate('Hello world', 'en', 'ru');
-await translator.dispose();
+try {
+	document.body.textContent = await translator.translate('Hello world', 'en', 'ru');
+} finally {
+	// Don't forget to free a WASM memory after use
+	await translator.dispose();
+}
 ```
 
 It runs in a Web Worker, and the bundler picks up the worker and WASM file automatically. For custom setups, pass the worker and the WASM file yourself, for example with [Vite](https://vite.dev/) query suffixes (`?worker&url` bundles the worker entry, `?url` resolves the WASM asset):
@@ -91,8 +95,12 @@ const translator = new BergamotBrowserTranslator({
 import { BergamotNodeTranslator } from 'anylang/translators/Bergamot/node.js';
 
 const translator = new BergamotNodeTranslator();
-console.log(await translator.translate('Hello world', 'en', 'ru'));
-await translator.dispose();
+try {
+	console.log(await translator.translate('Hello world', 'en', 'ru'));
+} finally {
+	// Don't forget to free a WASM memory after use
+	await translator.dispose();
+}
 ```
 
 It runs in a worker thread and caches models on disk for offline use, in `~/.cache/anylang/bergamot` (or under `XDG_CACHE_HOME`). Override with `cacheDir`.
