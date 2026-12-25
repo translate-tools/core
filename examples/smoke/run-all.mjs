@@ -25,12 +25,14 @@ const caseNames = readdirSync(CASES_DIR, { withFileTypes: true })
 
 const entryCandidates = ['run.mjs', 'run.ts', 'index.mjs', 'index.ts', 'index.cjs'];
 let failed = 0;
+let skipped = 0;
 
 for (const caseName of caseNames) {
 	const caseDir = path.join(CASES_DIR, caseName);
 	const entry = entryCandidates.find((file) => existsSync(path.join(caseDir, file)));
 
 	if (!entry) {
+		skipped += 1;
 		console.warn(`SKIP ${caseName}: no ${entryCandidates.join('/')} found`);
 		continue;
 	}
@@ -46,7 +48,10 @@ for (const caseName of caseNames) {
 	}
 }
 
-console.log(`\nSummary: ${caseNames.length - failed}/${caseNames.length} passed`);
+const passed = caseNames.length - failed - skipped;
+console.log(
+	`\nSummary: ${passed} passed, ${failed} failed, ${skipped} skipped (of ${caseNames.length})`,
+);
 if (failed > 0) {
 	process.exit(1);
 }
