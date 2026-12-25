@@ -64,6 +64,14 @@ const translator = new BergamotBrowserTranslator({
 });
 ```
 
+If you import `@anylang/bergamot-wasm/wasm?url` directly, install
+`@anylang/bergamot-wasm` as a direct dependency. With pnpm, installing only
+`anylang` does not make this import available to your application.
+
+```sh
+pnpm add @anylang/bergamot-wasm
+```
+
 Models are cached in memory by default; to persist them across page reloads and work offline, pass an IndexedDB storage with a database name:
 
 ```ts
