@@ -1,0 +1,63 @@
+{
+	"name": "@anylang/bergamot-wasm",
+	"version": "1.0.0",
+	"description": "Bergamot neural machine translation engine compiled to WebAssembly: ready-to-use .wasm binary, ESM/CJS bindings, and TypeScript declarations. Translate offline on your device in the browser, in a web worker, or in Node.js.",
+	"keywords": [
+		"bergamot",
+		"wasm",
+		"webassembly",
+		"machine-translation",
+		"neural-machine-translation",
+		"nmt",
+		"translation",
+		"offline-translation",
+		"on-device",
+		"client-side",
+		"marian",
+		"firefox-translations",
+		"emscripten",
+		"browser",
+		"web-worker",
+		"nodejs",
+		"typescript"
+	],
+	"license": "MPL-2.0",
+	"homepage": "https://github.com/translate-tools/core",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/translate-tools/core.git",
+		"directory": "packages/bergamot-wasm"
+	},
+	"bugs": {
+		"url": "https://github.com/translate-tools/core/issues"
+	},
+	"engines": {
+		"node": ">=18"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"type": "module",
+	"files": [
+		"build",
+		"README.md",
+		"LICENSE"
+	],
+	"sideEffects": false,
+	"main": "./build/bergamot-translator-worker.cjs",
+	"module": "./build/bergamot-translator-worker.js",
+	"types": "./build/bergamot-translator-worker.d.ts",
+	"exports": {
+		".": {
+			"import": {
+				"types": "./build/bergamot-translator-worker.d.ts",
+				"default": "./build/bergamot-translator-worker.js"
+			},
+			"require": {
+				"types": "./build/bergamot-translator-worker.d.cts",
+				"default": "./build/bergamot-translator-worker.cjs"
+			}
+		},
+		"./wasm": "./build/bergamot-translator-worker.wasm"
+	}
+}

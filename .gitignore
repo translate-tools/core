@@ -1,4 +1,5 @@
 .env
+.vitest
 
 # NPM
 node_modules

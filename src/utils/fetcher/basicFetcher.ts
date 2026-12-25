@@ -17,7 +17,10 @@ export const convertHeadersToMap = (headers: Headers) => {
 };
 
 /**
- * Basic implementation of API fetcher
+ * Basic implementation of API fetcher.
+ *
+ * Note: no timeout — a stalled or slow response hangs indefinitely. Callers
+ * that need timeouts should wrap `fetch` or inject their own fetcher.
  */
 export const basicFetcher: Fetcher = async <T extends FetcherRequestType>(
 	url: string,

@@ -1,7 +1,7 @@
 {
 	"compilerOptions": {
 		"module": "esnext",
-		"moduleResolution": "node",
+		"moduleResolution": "bundler",
 		"target": "es6",
 		"esModuleInterop": true,
 		"strict": true,
@@ -24,13 +24,14 @@
 		"preserveConstEnums": true,
 		"removeComments": false,
 		"sourceMap": true,
-		"lib": ["es2020", "dom"],
+		"lib": ["es2021", "dom"],
 		"skipLibCheck": true,
 		"rootDir": ".",
 		"jsx": "react",
 		"allowJs": true,
 		"resolveJsonModule": true,
-		"types": ["vitest/globals"]
+		"types": ["node", "vitest/globals", "./types.d.ts"]
 	},
-	"include": ["**/*.ts"]
+	"exclude": ["examples", "packages/bergamot-wasm/tests"],
+	"include": ["**/*.ts", "*.mts"]
 }
