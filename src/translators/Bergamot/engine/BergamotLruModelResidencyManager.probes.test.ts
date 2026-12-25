@@ -63,11 +63,9 @@ describe('BergamotLruModelResidencyManager probes', () => {
 		};
 
 		for (let i = 0; i < 5; i += 1) {
-			try {
-				manager.planAdmission(request);
-			} catch (error) {
-				expect(error).toBeInstanceOf(BergamotModelCapacityError);
-			}
+			expect(() => manager.planAdmission(request)).toThrow(
+				BergamotModelCapacityError,
+			);
 		}
 
 		expect(manager.getStatus()).toEqual(before);
