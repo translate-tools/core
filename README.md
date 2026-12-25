@@ -89,6 +89,8 @@ const translator = new BergamotBrowserTranslator({
 });
 ```
 
+Offline use also requires the application to make the worker and WASM assets available offline, not only the models. The default preset resolves both through `new URL(..., import.meta.url)`, so a standard bundler emits them with your app; with the custom setup above, serve the files you pass as `worker` and `wasmUrl` from your own cache.
+
 ### Node.js
 
 ```js
